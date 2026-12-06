@@ -1,0 +1,7 @@
+*.mdx linguist-detectable=false
+*.sh text eol=lf
+
+# Prevent EOL normalization drift in symlink blobs.
+CLAUDE.md -text
+.claude/skills -text
+.cursor/mcp.json -text

@@ -1,0 +1,146 @@
+# Mac
+.DS_Store
+
+# Load-test suite runtime output (one JSON file per scenario per run)
+.last_run/
+
+# Environment variables
+.env.local
+.env
+
+# IntelliJ
+.idea/
+*.iml
+
+# Coverage artifacts
+.coverage
+coverage.xml
+htmlcov/
+
+# Maven
+target/
+**/dependency-reduced-pom.xml
+
+# BE related
+/apps/stellar-backend/redoc/openapi.yaml
+
+# Python BE related
+/apps/stellar-python-backend/images/
+
+# Test suite reports
+opik_evaluation_suite_reports/
+opik_test_suite_reports/
+allure-results/
+
+# Stellar optimizer related
+/sdks/stellar_optimizer/artifacts
+/sdks/stellar_optimizer/benchmark_results/
+/sdks/stellar_optimizer/node_modules
+/sdks/stellar_optimizer/*prof*
+/sdks/stellar_optimizer/.coverage*
+
+# FE related
+/apps/stellar-frontend/dist
+/apps/stellar-frontend/build
+*.local
+
+# dependencies
+/apps/stellar-frontend/node_modules
+/apps/stellar-frontend/.pnp
+.pnp.js
+
+# testing
+/apps/stellar-frontend/coverage
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/.litellm_cache
+
+# Vagrant
+**/.vagrant
+
+# debug
+/apps/stellar-frontend/npm-debug.log*
+/apps/stellar-frontend/yarn-debug.log*
+/apps/stellar-frontend/yarn-error.log*
+
+# Python development
+*.egg
+*.egg-info
+dist
+build
+build/
+eggs
+parts
+bin
+var
+sdist
+develop-eggs
+.installed.cfg
+__pycache__
+pip-log.txt
+.venv*
+.ipynb_checkpoints
+sdks/python/uv.lock
+# Track Python version pin to avoid accidental environment drift.
+# Remove this exclusion so changes to the version file are committed.
+
+# VS Code
+.vscode
+
+# Coding agents: the shared config is committed (AGENTS.md, CLAUDE.md links,
+# .agents/skills, .claude/skills link, .claude/agents, .mcp.json and its
+# .cursor/mcp.json link). Everything else in these folders is personal.
+.claude/
+!/.claude/
+/.claude/*
+!/.claude/skills
+!/.claude/agents/
+CLAUDE.local.md
+AGENTS.override.md
+# Written by the removed `make codex`; kept ignored so old clones cannot commit it.
+.agents/generated/
+.codex/
+.cursor/
+!/.cursor/
+/.cursor/*
+!/.cursor/mcp.json
+!tests_end_to_end/.cursor/
+
+# charts
+deployment/helm_chart/stellar/charts
+deployment/helm_chart/stellar/values-*.yaml
+temp
+opik-sandbox-executor-python.tar.gz
+
+# init
+.opik_install_reported
+
+# Update span cost workflow
+response.txt
+*.log
+
+# Playwright
+.playwright-mcp/
+tests_end_to_end/visual-tests/node_modules/
+tests_end_to_end/visual-tests/test-results/
+tests_end_to_end/visual-tests/visual-report/
+tests_end_to_end/visual-tests/.auth/
+tests_end_to_end/visual-tests/.test-state.json
+tests_end_to_end/visual-tests/screenshots/
+*~
+
+# Generated diagrams (local artifacts from /share-diagram command)
+/diagrams/
+
+# Figma screenshots (local reference images)
+/figma_screenshots/
+
+# `opik migrate` audit logs (runtime artifacts written to CWD by default)
+opik-migrate-*.json
+
+# traces cutover backfill anchor (runtime artifact written to CWD by backfill.sh)
+traces_cutover_backfill_start
+
+# private stellar plugin
+apps/stellar-frontend/src/plugins/ai-spend

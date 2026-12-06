@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info :
+  description : |
+    The Stellar REST API provides programmatic access to traces, spans, datasets, experiments, prompts, evaluations, and project configuration.
+
+    All of the methods listed in this documentation are used by either the SDK or the UI to interact with the Stellar server.
+
+    - **Local Stellar instance:** Specify the URL as `http://localhost:5173/api/<endpoint_path>` or similar.
+    - Include workspace and authorization headers when configured:
+
+      ```
+      {
+        "Comet-Workspace": "your-workspace-name",
+        "authorization": "your-api-key"
+      }
+      ```
+
+      Example:
+
+      ```
+      curl -X GET 'http://localhost:5173/api/v1/private/projects' \
+      -H 'Accept: application/json' \
+      -H 'Comet-Workspace: default'
+      ```
+
+  version : "1.0.0"
+  title : "Stellar REST API"
+  license :
+    name : "Apache 2.0"
+    url : "http://www.apache.org/licenses/LICENSE-2.0.html"
+
+servers :
+  - url: http://localhost:5173/api
+    description: Local server
