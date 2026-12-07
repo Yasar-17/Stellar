@@ -81,6 +81,9 @@ get_start_cmd() {
   if [[ "$PORT_MAPPING" == "true" ]]; then
     cmd="$cmd --port-mapping"
   fi
+  if [[ "$LITE_MODE" == "true" ]]; then
+    cmd="$cmd --lite"
+  fi
   if [[ "$INFRA" == "true" ]]; then
     cmd="$cmd --infra"
   elif [[ "$BACKEND" == "true" ]]; then
@@ -235,6 +238,9 @@ build_docker_compose_cmd() {
   if [[ "$PORT_MAPPING" == "true" ]]; then
     DOCKER_COMPOSE_CMD+=(-f "$script_dir/deployment/docker-compose/docker-compose.override.yaml")
   fi
+  if [[ "$LITE_MODE" == "true" ]]; then
+    DOCKER_COMPOSE_CMD+=(-f "$script_dir/deployment/docker-compose/docker-compose.lite.yaml")
+  fi
 
   # Add profiles based on the selected mode (accumulative)
   if [[ "$INFRA" == "true" ]]; then
@@ -295,6 +301,7 @@ print_usage() {
   echo "  --build         Build containers before starting (can be combined with other flags)"
   echo "  --debug         Enable debug mode (verbose output) (can be combined with other flags)"
   echo "  --port-mapping  Enable port mapping for all containers by using the override file (can be combined with other flags)"
+  echo "  --lite          Enable lightweight memory-capped Docker profile (~4-5 GB total limit; jaeger/otel/guardrails stay opt-in)"
   echo "  --infra         Start only infrastructure services (MySQL, Redis, ClickHouse, ZooKeeper, MinIO etc.)"
   echo "  --backend       Start only infrastructure + backend services (Backend, Python Backend etc.)"
   echo "  --local-be      Start all services EXCEPT backend (for local backend development)"
@@ -618,11 +625,13 @@ BUILD_MODE=
 DEBUG_MODE=false
 # Default: no port mapping
 PORT_MAPPING=false
+# Default: no lite resource cap override
+LITE_MODE=false
 # Default: no guardrails
 GUARDRAILS_ENABLED=false
 # Guardrails device mode when enabled: gpu (default, via --guardrails) or cpu (--guardrails-cpu)
 GUARDRAILS_MODE=gpu
-export TOGGLE_GUARDRAILS_ENABLED=false
+export TOGGLE_GUARDRAILS_ENABLED=${TOGGLE_GUARDRAILS_ENABLED:-true}
 export OPIK_FRONTEND_FLAVOR=default
 # Default: full opik (all profiles)
 INFRA=false
@@ -662,6 +671,14 @@ if [[ "$*" == *"--port-mapping"* ]]; then
   PORT_MAPPING=true
   # Remove the flag from arguments
   remove_flag --port-mapping "$@"
+  set -- "${REMAINING_ARGS[@]}"
+fi
+
+if [[ "$*" == *"--lite"* ]]; then
+  LITE_MODE=true
+  echo "🪶 Lite mode enabled (memory-capped containers)."
+  # Remove the flag from arguments
+  remove_flag --lite "$@"
   set -- "${REMAINING_ARGS[@]}"
 fi
 

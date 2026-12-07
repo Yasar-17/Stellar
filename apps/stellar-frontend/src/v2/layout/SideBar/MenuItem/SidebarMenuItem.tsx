@@ -38,10 +38,7 @@ interface SidebarMenuItemProps {
   expanded: boolean;
 }
 
-const SidebarMenuItem: React.FunctionComponent<SidebarMenuItemProps> = ({
-  item,
-  expanded,
-}) => {
+const SidebarMenuItem: React.FunctionComponent<SidebarMenuItemProps> = ({ item, expanded }) => {
   const workspaceName = useActiveWorkspaceName();
   const activeProjectId = useActiveProjectId();
   const isFeatureEnabled = useIsFeatureEnabled(item.featureFlag!);
@@ -70,18 +67,17 @@ const SidebarMenuItem: React.FunctionComponent<SidebarMenuItemProps> = ({
   );
 
   const linkClasses = cn(
-    "comet-body-s group relative flex items-center gap-2 rounded-md hover:bg-primary-foreground data-[status=active]:bg-primary-100 data-[status=active]:text-primary",
+    "comet-body-s group relative flex items-center gap-2 rounded-md transition-all duration-150 ease-studio hover:bg-surface-2 hover:text-foreground data-[status=active]:bg-primary/10 data-[status=active]:font-medium data-[status=active]:text-primary",
+    expanded &&
+      "data-[status=active]:before:absolute data-[status=active]:before:bottom-1.5 data-[status=active]:before:left-0 data-[status=active]:before:top-1.5 data-[status=active]:before:w-[3px] data-[status=active]:before:rounded-r-full data-[status=active]:before:bg-primary",
     item.muted ? "text-muted-slate" : "text-foreground",
-    expanded ? "h-7 w-full px-2 py-1" : "size-6 justify-center",
+    expanded ? "h-7 w-full px-2.5 py-1" : "size-6 justify-center",
   );
 
   if (item.disabled) {
     return (
       <li className="flex">
-        <span
-          className={cn(linkClasses, "cursor-not-allowed opacity-50")}
-          aria-disabled="true"
-        >
+        <span className={cn(linkClasses, "cursor-not-allowed opacity-50")} aria-disabled="true">
           {content}
         </span>
       </li>
@@ -110,12 +106,7 @@ const SidebarMenuItem: React.FunctionComponent<SidebarMenuItemProps> = ({
   } else if (item.type === MENU_ITEM_TYPE.link && item.path) {
     itemElement = (
       <li className="flex">
-        <a
-          href={item.path}
-          target="_blank"
-          rel="noreferrer"
-          className={linkClasses}
-        >
+        <a href={item.path} target="_blank" rel="noreferrer" className={linkClasses}>
           {content}
         </a>
       </li>

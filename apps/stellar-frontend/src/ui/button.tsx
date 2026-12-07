@@ -5,28 +5,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "comet-body-s-accented group inline-flex items-center justify-center whitespace-nowrap rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "comet-body-s-accented group inline-flex items-center justify-center whitespace-nowrap rounded-md transition-all duration-150 ease-studio focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active disabled:bg-muted-gray disabled:opacity-100 dark:text-foreground dark:disabled:bg-muted-disabled dark:disabled:text-muted-gray",
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover active:scale-[0.98] active:bg-primary-active disabled:bg-muted-gray disabled:opacity-100 dark:text-foreground dark:disabled:bg-muted-disabled dark:disabled:text-muted-gray",
         special:
-          "bg-[var(--special-button)] text-primary-foreground hover:bg-[var(--special-button-hover)] active:bg-[var(--special-button-active)] disabled:bg-muted-gray disabled:opacity-100 dark:text-foreground dark:disabled:text-muted-disabled",
+          "bg-[var(--special-button)] text-primary-foreground shadow-sm hover:bg-[var(--special-button-hover)] active:scale-[0.98] active:bg-[var(--special-button-active)] disabled:bg-muted-gray disabled:opacity-100 dark:text-foreground dark:disabled:text-muted-disabled",
         destructive:
-          "border border-destructive bg-background text-destructive hover:bg-destructive/5 active:bg-destructive/10 disabled:border-muted-gray disabled:text-muted-gray disabled:opacity-100",
+          "border border-destructive bg-background text-destructive hover:bg-destructive/5 active:scale-[0.98] active:bg-destructive/10 disabled:border-muted-gray disabled:text-muted-gray disabled:opacity-100",
         outline:
-          "border border-border bg-background hover:bg-primary-foreground hover:text-foreground active:bg-primary-100 active:text-foreground disabled:border-muted-disabled disabled:text-muted-gray disabled:opacity-100",
+          "border border-border bg-background hover:bg-primary-foreground hover:text-foreground active:scale-[0.98] active:bg-primary-100 active:text-foreground disabled:border-muted-disabled disabled:text-muted-gray disabled:opacity-100",
         secondary:
-          "bg-primary-100 text-primary hover:bg-secondary hover:text-primary-hover active:bg-secondary active:text-primary-active disabled:bg-muted-disabled disabled:text-muted-gray disabled:opacity-100 dark:bg-input dark:text-foreground hover:dark:bg-primary-100 dark:disabled:text-muted-gray",
+          "bg-primary-100 text-primary hover:bg-secondary hover:text-primary-hover active:scale-[0.98] active:bg-secondary active:text-primary-active disabled:bg-muted-disabled disabled:text-muted-gray disabled:opacity-100 dark:bg-input dark:text-foreground hover:dark:bg-primary-100 dark:disabled:text-muted-gray",
         ghost:
-          "font-normal hover:text-primary-hover active:text-primary-active disabled:text-muted-gray disabled:opacity-100",
+          "font-normal hover:text-primary-hover active:scale-[0.98] active:text-primary-active disabled:text-muted-gray disabled:opacity-100",
         // Disabled fades via opacity: Tailwind's `white` is a CSS var, so
         // modifiers like disabled:text-white/40 don't generate any style.
         ghostInverted:
-          "text-white/80 hover:bg-white/10 active:bg-white/15 font-normal hover:text-white active:text-white disabled:opacity-40",
+          "text-white/80 hover:bg-white/10 active:scale-[0.98] active:bg-white/15 font-normal hover:text-white active:text-white disabled:opacity-40",
         minimal:
-          "font-normal text-light-slate hover:text-foreground active:text-foreground disabled:text-muted-gray disabled:opacity-100",
+          "font-normal text-light-slate hover:text-foreground active:scale-[0.98] active:text-foreground disabled:text-muted-gray disabled:opacity-100",
         link: "text-primary underline-offset-4 hover:underline dark:text-primary-hover dark:disabled:text-muted-gray",
         tableLink:
           "text-foreground underline underline-offset-4 hover:text-primary active:text-primary-active disabled:text-muted-gray disabled:opacity-100 dark:hover:text-primary-hover",
@@ -55,25 +55,17 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   badge?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    { className, variant, size, asChild = false, badge = false, ...props },
-    ref,
-  ) => {
+  ({ className, variant, size, asChild = false, badge = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     return (
       <Comp
-        className={cn(
-          badge && "comet-button-badge",
-          buttonVariants({ variant, size, className }),
-        )}
+        className={cn(badge && "comet-button-badge", buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
       />

@@ -1,0 +1,37 @@
+# Lightweight Docker Compose override for local development & student laptops (--lite).
+# Caps service memory limits so the core Stellar stack fits within ~4-6 GB RAM.
+# Heavy optional services (jaeger, otel-collector, guardrails-backend) remain opt-in
+# via their respective compose profiles (opik-otel, guardrails, guardrails-cpu).
+
+services:
+  mysql:
+    mem_limit: 768m
+
+  redis:
+    mem_limit: 192m
+    command: redis-server --requirepass opik --maxmemory 128mb --maxmemory-policy allkeys-lru
+
+  zookeeper:
+    mem_limit: 256m
+    environment:
+      JVMFLAGS: "-Xms64m -Xmx192m"
+
+  clickhouse:
+    mem_limit: 1536m
+
+  minio:
+    mem_limit: 256m
+
+  backend:
+    mem_limit: 1280m
+    environment:
+      JAVA_OPTS: "-Dliquibase.propertySubstitutionEnabled=true -XX:+UseG1GC -Xms256m -Xmx896m"
+
+  python-backend:
+    mem_limit: 512m
+    environment:
+      PYTHON_CODE_EXECUTOR_CONTAINERS_NUM: "2"
+      OPTSTUDIO_MAX_CONCURRENT_JOBS: "2"
+
+  frontend:
+    mem_limit: 128m

@@ -329,11 +329,11 @@ customCharts:
   #   account. The path-scoped Agent Insights endpoint is unaffected and keeps its own account for every workspace.
   #   Requires serviceToggles.ollieEnabled, which gates the endpoint, and the account to be provisioned first
   #   (ANALYTICS_DB_READ_ONLY_FREEFORM_EXTENDED_SQL_USER_ENABLED).
-  enabled: ${TOGGLE_CUSTOM_CHARTS_ENABLED:-false}
+  enabled: ${TOGGLE_CUSTOM_CHARTS_ENABLED:-true}
   #  Default: false (public endpoints off)
   #  Description: Exposes the public Custom Charts endpoints (POST /v1/private/analytics-queries) to API keys and the
   #   Opik MCP server. Off, they answer 501. Requires enabled above.
-  publicEndpointsEnabled: ${TOGGLE_CUSTOM_CHARTS_PUBLIC_ENDPOINTS_ENABLED:-false}
+  publicEndpointsEnabled: ${TOGGLE_CUSTOM_CHARTS_PUBLIC_ENDPOINTS_ENABLED:-true}
   #  Default: 5000
   #  Description: Cap on distinct ids resolved to names in one result. Above it no row gets a name column, rather
   #   than labelling some and not others.
@@ -2108,7 +2108,7 @@ serviceToggles:
   pythonEvaluatorEnabled: ${TOGGLE_PYTHON_EVALUATOR_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not Guardrails feature is enabled
-  guardrailsEnabled: ${TOGGLE_GUARDRAILS_ENABLED:-"false"}
+  guardrailsEnabled: ${TOGGLE_GUARDRAILS_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not the backend runs guardrails itself: the checks on opik-inference (POST /v1/private/guardrails/validations) and the guardrail policies API
   guardrailsValidationsEnabled: ${TOGGLE_GUARDRAILS_VALIDATIONS_ENABLED:-"false"}
@@ -2148,10 +2148,10 @@ serviceToggles:
   demoDataEnabled: ${TOGGLE_DEMO_DATA_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not the Cost Intelligence (AI Spend) feature is enabled
-  costIntelligenceEnabled: ${TOGGLE_COST_INTELLIGENCE_ENABLED:-"false"}
+  costIntelligenceEnabled: ${TOGGLE_COST_INTELLIGENCE_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not organization admins can set custom model prices through /v1/private/model-prices
-  modelPricesEnabled: ${TOGGLE_MODEL_PRICES_ENABLED:-"false"}
+  modelPricesEnabled: ${TOGGLE_MODEL_PRICES_ENABLED:-"true"}
   # Default: true
   # Description: Whether or not OpenAI provider is enabled
   openaiProviderEnabled: ${TOGGLE_OPENAI_PROVIDER_ENABLED:-"true"}
@@ -2194,7 +2194,7 @@ serviceToggles:
   agentInsightsGuidanceEnabled: ${TOGGLE_AGENT_INSIGHTS_GUIDANCE_ENABLED:-"false"}
   # Default: false
   # Description: Whether the project homepage is enabled. When false, the Ollie page is the default project page.
-  projectHomepageEnabled: ${TOGGLE_PROJECT_HOMEPAGE_ENABLED:-"false"}
+  projectHomepageEnabled: ${TOGGLE_PROJECT_HOMEPAGE_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not automatic annotation queue population is enabled. When false the score
   #   listener, the Redis buffer flush job and the routing consumer all stay dormant, and the UI hides the

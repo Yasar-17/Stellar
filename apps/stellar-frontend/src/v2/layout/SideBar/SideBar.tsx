@@ -18,16 +18,11 @@ type SideBarProps = {
   onToggle: () => void;
 };
 
-const SideBar: React.FunctionComponent<SideBarProps> = ({
-  expanded,
-  canToggle,
-  onToggle,
-}) => {
+const SideBar: React.FunctionComponent<SideBarProps> = ({ expanded, canToggle, onToggle }) => {
   useActiveProjectInitializer();
 
   const isProjectRoute = useRouterState({
-    select: (state) =>
-      state.matches.some((match) => "projectId" in match.params),
+    select: (state) => state.matches.some((match) => "projectId" in match.params),
   });
 
   const pathname = useRouterState({
@@ -43,7 +38,7 @@ const SideBar: React.FunctionComponent<SideBarProps> = ({
   const logo = <Logo expanded={expanded} />;
 
   return (
-    <aside className="comet-sidebar-width relative h-[calc(100vh-var(--banner-height))] border-r transition-all">
+    <aside className="comet-sidebar-width relative h-[calc(100vh-var(--banner-height))] border-r bg-surface-1 transition-[width] duration-200 ease-studio">
       <div className="comet-header-height relative flex w-full items-center justify-end border-b pr-2">
         <Link
           to={HOME_PATH}

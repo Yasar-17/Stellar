@@ -88,6 +88,11 @@ module.exports = {
         soft: {
           background: "hsl(var(--soft-background))",
         },
+        surface: {
+          canvas: "hsl(var(--surface-canvas))",
+          1: "hsl(var(--surface-1))",
+          2: "hsl(var(--surface-2))",
+        },
         slate: {
           300: "hsl(var(--slate-300))",
         },
@@ -207,6 +212,13 @@ module.exports = {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(350%)" },
         },
+        "studio-in": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+      },
+      transitionTimingFunction: {
+        studio: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -218,8 +230,8 @@ module.exports = {
         shimmer: "shimmer 1.8s ease-in-out infinite",
         "beacon-pulse": "beacon-pulse 1.4s ease-out infinite",
         "view-flash": "view-flash 1.2s ease-out",
-        "progress-indeterminate":
-          "progress-indeterminate 1.3s ease-in-out infinite",
+        "progress-indeterminate": "progress-indeterminate 1.3s ease-in-out infinite",
+        "studio-in": "studio-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both",
       },
       boxShadow: {
         "action-card": "var(--action-card-shadow)",
@@ -230,16 +242,13 @@ module.exports = {
     require("tailwindcss-animate"),
     require("@tailwindcss/typography"),
     function ({ addVariant, e }) {
-      addVariant(
-        "group-hover-except-self",
-        ({ modifySelectors, separator }) => {
-          modifySelectors(({ className }) => {
-            return `.group:hover .${e(
-              `group-hover-except-self${separator}${className}`,
-            )}:not(:hover)`;
-          });
-        },
-      );
+      addVariant("group-hover-except-self", ({ modifySelectors, separator }) => {
+        modifySelectors(({ className }) => {
+          return `.group:hover .${e(
+            `group-hover-except-self${separator}${className}`,
+          )}:not(:hover)`;
+        });
+      });
     },
   ],
   safelist: ["playground-table", "comet-compare-optimizations-table"],

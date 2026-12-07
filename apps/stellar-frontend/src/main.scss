@@ -33,7 +33,16 @@
     --foreground: 224 17% 26%;
     --loading-overlay: 0 0% 100%;
 
-    --soft-background: 240 20% 99%;
+    --soft-background: 220 20% 98.5%;
+
+    /* Layered Modern AI Studio surfaces (Light Mode) */
+    --surface-canvas: 220 20% 98.5%;
+    --surface-1: 0 0% 100%;
+    --surface-2: 220 18% 96%;
+    --surface-glass: 0 0% 100% / 0.82;
+    --surface-glass-border: 214 32% 88% / 0.85;
+    --surface-highlight: 0 0% 100% / 0.9;
+    --studio-glow: 239 89% 64% / 0.08;
 
     /* other colors */
     --tooltip: 224 17% 26%;
@@ -134,8 +143,7 @@
     --message-input-background: #f2f2ff;
 
     /* Action cards */
-    --action-card-shadow:
-      0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --action-card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 
     /* Action types */
     --action-trace-background: #dafbf0;
@@ -349,16 +357,25 @@
     --light-slate: 0, 0%, 64%;
     --tree-line: 0 0% 30%;
     --slate-300: 213 27% 84%;
-    --border: 0, 0%, 16%;
+    --border: 222 14% 16%;
     --secondary-foreground: 0, 0%, 10%;
     --primary-foreground: 0, 0%, 11%;
 
-    --background: 0, 0%, 7%;
+    --background: 224 18% 8.5%;
     --foreground: 214, 32%, 91%;
-    --loading-overlay: 0 0% 5%;
+    --loading-overlay: 224 22% 5%;
 
-    --soft-background: 0, 0%, 7%;
-    --accent-background: 0, 0%, 9%;
+    --soft-background: 224 22% 5%;
+    --accent-background: 224 16% 11%;
+
+    /* Layered Modern AI Studio surfaces (Dark Mode) */
+    --surface-canvas: 224 22% 5%;
+    --surface-1: 224 18% 8.5%;
+    --surface-2: 224 15% 12%;
+    --surface-glass: 224 20% 9% / 0.82;
+    --surface-glass-border: 220 18% 24% / 0.55;
+    --surface-highlight: 0 0% 100% / 0.05;
+    --studio-glow: 235 85% 65% / 0.14;
 
     /* other colors - Dark Mode */
     --tooltip: 0, 0%, 9%;
@@ -391,8 +408,7 @@
 
     /* Action cards - Dark Mode */
     --action-card-shadow:
-      0 4px 6px -1px rgb(255 255 255 / 0.1),
-      0 2px 4px -2px rgb(255 255 255 / 0.05);
+      0 4px 6px -1px rgb(255 255 255 / 0.1), 0 2px 4px -2px rgb(255 255 255 / 0.05);
 
     /* Action types - Dark Mode (darker backgrounds, lighter text) */
     --action-trace-background: #29322f;
@@ -523,9 +539,9 @@
     --mcp-banner-gradient-end: #f46e41;
 
     /* Scrollbar colors - Dark Mode */
-    --scrollbar-thumb: #242424;
-    --scrollbar-thumb-hover: #2e2e2e;
-    --scrollbar-background: #121212;
+    --scrollbar-thumb: #242938;
+    --scrollbar-thumb-hover: #343b50;
+    --scrollbar-background: #0b0d13;
     /* Neutral pill surface (status tag + metric-change pill) - Dark Mode */
     --pill-neutral-bg: #1c1c1c;
     --pill-neutral-border: #2a2a2a;
@@ -782,9 +798,7 @@
   }
 
   .comet-content-inset {
-    --comet-content-width: calc(
-      100vw - var(--sidebar-width) - var(--assistant-sidebar-width, 0px)
-    );
+    --comet-content-width: calc(100vw - var(--sidebar-width) - var(--assistant-sidebar-width, 0px));
     left: var(--sidebar-width);
     right: 0;
   }
@@ -1278,5 +1292,95 @@ body:has(
   }
   100% {
     offset-distance: 100%;
+  }
+}
+
+@keyframes studioIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Modern AI Studio surface & motion helpers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-card {
+  background-color: hsl(var(--surface-1));
+  border: 1px solid hsl(var(--border));
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--surface-highlight)),
+    0 1px 2px 0 rgb(0 0 0 / 0.04);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    border-color: hsl(var(--primary) / 0.35);
+    box-shadow:
+      inset 0 1px 0 0 hsl(var(--surface-highlight)),
+      0 8px 24px -8px rgb(0 0 0 / 0.12);
+  }
+}
+
+.studio-glass {
+  background-color: hsl(var(--surface-glass));
+  border: 1px solid hsl(var(--surface-glass-border));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--surface-highlight)),
+    0 12px 32px -12px rgb(0 0 0 / 0.22);
+}
+
+.studio-hero-glow {
+  position: relative;
+  overflow: hidden;
+  background-color: hsl(var(--surface-1));
+  background-image:
+    radial-gradient(60% 110% at 15% 0%, hsl(var(--studio-glow)) 0%, transparent 70%),
+    radial-gradient(45% 90% at 88% 12%, hsl(var(--primary) / 0.07) 0%, transparent 68%);
+  border: 1px solid hsl(var(--border));
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--surface-highlight)),
+    0 1px 3px 0 rgb(0 0 0 / 0.05);
+}
+
+.animate-studio-in {
+  animation: studioIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.studio-stagger-1 {
+  animation-delay: 40ms;
+}
+.studio-stagger-2 {
+  animation-delay: 80ms;
+}
+.studio-stagger-3 {
+  animation-delay: 120ms;
+}
+.studio-stagger-4 {
+  animation-delay: 160ms;
+}
+.studio-stagger-5 {
+  animation-delay: 200ms;
+}
+.studio-stagger-6 {
+  animation-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-studio-in,
+  .studio-card {
+    animation: none !important;
+    transition: none !important;
   }
 }
