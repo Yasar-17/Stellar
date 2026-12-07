@@ -3,12 +3,7 @@ import get from "lodash/get";
 import { StringParam, useQueryParam } from "use-query-params";
 import { Brain, Calendar, MessageSquareMore, PenLine } from "lucide-react";
 
-import {
-  AgentGraphData,
-  BASE_TRACE_DATA_TYPE,
-  Span,
-  Trace,
-} from "@/types/traces";
+import { AgentGraphData, BASE_TRACE_DATA_TYPE, Span, Trace } from "@/types/traces";
 import {
   METADATA_AGENT_GRAPH_KEY,
   TAG_VARIANT_BY_TRACE_TYPE,
@@ -22,6 +17,7 @@ import MessagesTab from "./MessagesTab";
 import DetailsTab from "./DetailsTab";
 import AgentGraphTab from "./AgentGraphTab";
 import PromptsTab, { getRawPrompts } from "./PromptsTab";
+import GroundingTab, { extractRagContext } from "./GroundingTab";
 import ErrorCallout from "./ErrorCallout";
 import { formatDate } from "@/lib/date";
 import TraceStatsDisplay from "@/v2/pages-shared/traces/TraceStatsDisplay/TraceStatsDisplay";
@@ -80,15 +76,12 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
   const type = get(data, "type", TRACE_TYPE_FOR_TREE);
   const tokens = data.usage?.total_tokens;
 
-  const agentGraphData = get(
-    data,
-    ["metadata", METADATA_AGENT_GRAPH_KEY],
-    null,
-  );
-  const hasSpanAgentGraph =
-    Boolean(agentGraphData) && type !== TRACE_TYPE_FOR_TREE;
+  const agentGraphData = get(data, ["metadata", METADATA_AGENT_GRAPH_KEY], null);
+  const hasSpanAgentGraph = Boolean(agentGraphData) && type !== TRACE_TYPE_FOR_TREE;
 
   const hasPrompts = Boolean(getRawPrompts(data)) && canViewPrompts;
+  const ragExtraction = useMemo(() => extractRagContext(data, spans), [data, spans]);
+  const hasGrounding = Boolean(ragExtraction);
 
   const { media, transformedInput, transformedOutput } = useUnifiedMedia(data);
 
@@ -100,9 +93,7 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
     });
 
     const hasValid = input.supported || output.supported;
-    const hasInvalid =
-      (!input.supported && !input.empty) ||
-      (!output.supported && !output.empty);
+    const hasInvalid = (!input.supported && !input.empty) || (!output.supported && !output.empty);
 
     return hasValid && !hasInvalid;
   }, [transformedInput, transformedOutput]);
@@ -128,32 +119,24 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
     if (normalizedTab === "messages" && !canShowMessagesTab) return "details";
     if (normalizedTab === "graph" && !hasSpanAgentGraph) return defaultTab;
     if (normalizedTab === "prompts" && !hasPrompts) return defaultTab;
+    if (normalizedTab === "grounding" && !hasGrounding) return defaultTab;
 
     return normalizedTab;
-  }, [tab, defaultTab, canShowMessagesTab, hasSpanAgentGraph, hasPrompts]);
+  }, [tab, defaultTab, canShowMessagesTab, hasSpanAgentGraph, hasPrompts, hasGrounding]);
 
-  const isSpanInputOutputLoading =
-    type !== TRACE_TYPE_FOR_TREE && isSpansLazyLoading;
+  const isSpanInputOutputLoading = type !== TRACE_TYPE_FOR_TREE && isSpansLazyLoading;
   const entityType = type === TRACE_TYPE_FOR_TREE ? "trace" : "span";
   const isTrace = type === TRACE_TYPE_FOR_TREE;
 
-  const isTraceType = (_data: Trace | Span): _data is Trace =>
-    type === TRACE_TYPE_FOR_TREE;
+  const isTraceType = (_data: Trace | Span): _data is Trace => type === TRACE_TYPE_FOR_TREE;
 
   const traceData = isTraceType(data) ? data : undefined;
-  const hasSpanFeedbackScores = Boolean(
-    traceData?.span_feedback_scores?.length,
-  );
+  const hasSpanFeedbackScores = Boolean(traceData?.span_feedback_scores?.length);
 
   const feedbackScoreDeleteMutation = useTraceFeedbackScoreDeleteMutation();
 
   const onDeleteFeedbackScore = useCallback(
-    (
-      name: string,
-      author?: string,
-      spanIdToDelete?: string,
-      sourceQueueId?: string,
-    ) => {
+    (name: string, author?: string, spanIdToDelete?: string, sourceQueueId?: string) => {
       feedbackScoreDeleteMutation.mutate({
         traceId,
         spanId: spanIdToDelete ?? spanId,
@@ -184,55 +167,51 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
           <div className="flex justify-end px-4 pt-4">{headerSlot}</div>
         </div>
       )}
-      <div className="min-w-[400px] max-w-full overflow-x-hidden p-4">
-        <div className="mb-4 flex flex-col gap-1">
-          <div className="comet-body-s flex w-full flex-wrap items-center gap-3 pl-1 text-foreground">
-            {created_at && (
-              <TooltipWrapper content={`Created at: ${created_at}`}>
-                <div
-                  className="comet-body-s flex items-center gap-1 text-foreground"
-                  data-testid="data-viewer-created-at"
-                >
-                  <Calendar className="size-3.5 shrink-0 text-muted-slate" />{" "}
-                  {created_at}
-                </div>
-              </TooltipWrapper>
-            )}
-            <TraceStatsDisplay
-              duration={data.duration}
-              startTime={data.start_time}
-              endTime={data.end_time}
-              totalTokens={tokens}
-              estimatedCost={data.total_estimated_cost}
-              costBreakdown={
-                traceData
-                  ? {
-                      kind: "trace",
-                      projectId,
-                      traceId: traceData.id,
-                      cost: traceData.total_estimated_cost,
-                      spans,
-                    }
-                  : { kind: "span", span: data }
-              }
-            />
-            {Boolean(data.feedback_scores?.length) && (
-              <FeedbackScoreHoverCard scores={data.feedback_scores!}>
-                <div
-                  className="comet-body-s flex items-center gap-1 text-foreground"
-                  data-testid="data-viewer-scores"
-                >
-                  <PenLine className="size-3.5 shrink-0 text-muted-slate" />{" "}
-                  {data.feedback_scores!.length}
-                </div>
-              </FeedbackScoreHoverCard>
-            )}
-            {isTrace &&
-              traceData &&
-              Boolean(traceData.span_feedback_scores?.length) && (
-                <FeedbackScoreHoverCard
-                  scores={traceData.span_feedback_scores!}
-                >
+      <div className="min-w-[400px] max-w-full">
+        <div className="sticky top-0 z-10 border-b border-border/70 bg-surface-1/90 px-4 pb-3 pt-3 backdrop-blur-md">
+          <div className="flex flex-col gap-1">
+            <div className="comet-body-s flex w-full flex-wrap items-center gap-3 pl-1 text-foreground">
+              {created_at && (
+                <TooltipWrapper content={`Created at: ${created_at}`}>
+                  <div
+                    className="comet-body-s flex items-center gap-1 text-foreground"
+                    data-testid="data-viewer-created-at"
+                  >
+                    <Calendar className="size-3.5 shrink-0 text-muted-slate" /> {created_at}
+                  </div>
+                </TooltipWrapper>
+              )}
+              <TraceStatsDisplay
+                duration={data.duration}
+                startTime={data.start_time}
+                endTime={data.end_time}
+                totalTokens={tokens}
+                estimatedCost={data.total_estimated_cost}
+                costBreakdown={
+                  traceData
+                    ? {
+                        kind: "trace",
+                        projectId,
+                        traceId: traceData.id,
+                        cost: traceData.total_estimated_cost,
+                        spans,
+                      }
+                    : { kind: "span", span: data }
+                }
+              />
+              {Boolean(data.feedback_scores?.length) && (
+                <FeedbackScoreHoverCard scores={data.feedback_scores!}>
+                  <div
+                    className="comet-body-s flex items-center gap-1 text-foreground"
+                    data-testid="data-viewer-scores"
+                  >
+                    <PenLine className="size-3.5 shrink-0 text-muted-slate" />{" "}
+                    {data.feedback_scores!.length}
+                  </div>
+                </FeedbackScoreHoverCard>
+              )}
+              {isTrace && traceData && Boolean(traceData.span_feedback_scores?.length) && (
+                <FeedbackScoreHoverCard scores={traceData.span_feedback_scores!}>
                   <div
                     className="comet-body-s flex items-center gap-1 text-foreground"
                     data-testid="data-viewer-span-scores"
@@ -242,172 +221,151 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
                   </div>
                 </FeedbackScoreHoverCard>
               )}
-            {Boolean(data.comments?.length) && (
-              <UserCommentHoverList commentsList={data.comments}>
-                <div
-                  className="comet-body-s flex items-center gap-1 text-foreground"
-                  data-testid="data-viewer-comments"
-                >
-                  <MessageSquareMore className="size-3.5 shrink-0 text-muted-slate" />{" "}
-                  {data.comments.length}
-                </div>
-              </UserCommentHoverList>
-            )}
-            {(model || provider) && (
-              <TooltipWrapper
-                content={`Model: ${model || "NA"}, Provider: ${
-                  provider || "NA"
-                }`}
-              >
-                <div
-                  className="comet-body-s flex items-center gap-1 text-foreground"
-                  data-testid="data-viewer-provider-model"
-                >
-                  <Brain className="size-3.5 shrink-0 text-muted-slate" />{" "}
-                  <div className="truncate">
-                    {provider} {model}
+              {Boolean(data.comments?.length) && (
+                <UserCommentHoverList commentsList={data.comments}>
+                  <div
+                    className="comet-body-s flex items-center gap-1 text-foreground"
+                    data-testid="data-viewer-comments"
+                  >
+                    <MessageSquareMore className="size-3.5 shrink-0 text-muted-slate" />{" "}
+                    {data.comments.length}
                   </div>
-                </div>
-              </TooltipWrapper>
-            )}
-            {data.environment && (
-              <EnvironmentLabel
-                name={data.environment}
-                className="comet-body-s text-foreground"
-              />
-            )}
-          </div>
-          <TagList
-            data={data}
-            tags={data.tags}
-            projectId={projectId}
-            traceId={traceId}
-            spanId={spanId}
-            className="pl-1"
-            tagVariant={
-              TAG_VARIANT_BY_TRACE_TYPE[type as BASE_TRACE_DATA_TYPE] ?? "gray"
-            }
-          />
-        </div>
-
-        <ErrorCallout
-          error={data.error_info}
-          search={search}
-          isExpanded={isErrorExpanded}
-          onExpandedChange={onErrorExpandedChange}
-        />
-
-        <Tabs
-          defaultValue={defaultTab}
-          value={selectedTab!}
-          onValueChange={setTab}
-        >
-          <TabsList variant="segmented-primary">
-            {canShowMessagesTab && (
-              <TabsTrigger
-                variant="segmented-primary"
-                size="sm"
-                value="messages"
-              >
-                Messages
-              </TabsTrigger>
-            )}
-            <TabsTrigger variant="segmented-primary" size="sm" value="details">
-              Details
-            </TabsTrigger>
-            <TabsTrigger
-              variant="segmented-primary"
-              size="sm"
-              value="feedback_scores"
-            >
-              Feedback scores
-              <ExplainerIcon
-                className="ml-1 size-3"
-                {...EXPLAINERS_MAP[EXPLAINER_ID.what_are_feedback_scores]}
-              />
-            </TabsTrigger>
-            {hasPrompts && (
-              <TabsTrigger
-                variant="segmented-primary"
-                size="sm"
-                value="prompts"
-              >
-                Prompts
-              </TabsTrigger>
-            )}
-            {hasSpanAgentGraph && (
-              <TabsTrigger variant="segmented-primary" size="sm" value="graph">
-                Agent graph
-              </TabsTrigger>
-            )}
-          </TabsList>
-          {canShowMessagesTab && (
-            <TabsContent value="messages">
-              <MessagesTab
-                transformedInput={transformedInput}
-                transformedOutput={transformedOutput}
-                media={media}
-                isLoading={isSpanInputOutputLoading}
-                scrollContainerRef={rootScrollRef}
-              />
-            </TabsContent>
-          )}
-          <TabsContent value="details">
-            <DetailsTab
-              data={data}
-              isLoading={isSpanInputOutputLoading}
-              search={search}
-            />
-          </TabsContent>
-          <TabsContent value="feedback_scores">
-            <div className="space-y-4">
-              <div>
-                <ConfigurableFeedbackScoreTable
-                  title={isTrace ? "Trace scores" : "Span scores"}
-                  feedbackScores={data.feedback_scores}
-                  onDeleteFeedbackScore={
-                    canAnnotateTraceSpanThread
-                      ? onDeleteFeedbackScore
-                      : undefined
-                  }
-                  onAddHumanReview={() =>
-                    setActiveSection(DetailsActionSection.Annotations)
-                  }
-                  entityType={entityType}
-                  isAggregatedSpanScores={false}
+                </UserCommentHoverList>
+              )}
+              {(model || provider) && (
+                <TooltipWrapper content={`Model: ${model || "NA"}, Provider: ${provider || "NA"}`}>
+                  <div
+                    className="comet-body-s flex items-center gap-1 text-foreground"
+                    data-testid="data-viewer-provider-model"
+                  >
+                    <Brain className="size-3.5 shrink-0 text-muted-slate" />{" "}
+                    <div className="truncate">
+                      {provider} {model}
+                    </div>
+                  </div>
+                </TooltipWrapper>
+              )}
+              {data.environment && (
+                <EnvironmentLabel
+                  name={data.environment}
+                  className="comet-body-s text-foreground"
                 />
-              </div>
-              {isTrace && hasSpanFeedbackScores && traceData && (
-                <div>
-                  <ConfigurableFeedbackScoreTable
-                    title="Span scores"
-                    feedbackScores={traceData.span_feedback_scores}
-                    onDeleteFeedbackScore={
-                      canAnnotateTraceSpanThread
-                        ? onDeleteFeedbackScore
-                        : undefined
-                    }
-                    onAddHumanReview={() =>
-                      setActiveSection(DetailsActionSection.Annotations)
-                    }
-                    entityType="span"
-                    isAggregatedSpanScores={true}
-                  />
-                </div>
               )}
             </div>
-          </TabsContent>
-          {hasPrompts && (
-            <TabsContent value="prompts">
-              <PromptsTab data={data} search={search} />
+            <TagList
+              data={data}
+              tags={data.tags}
+              projectId={projectId}
+              traceId={traceId}
+              spanId={spanId}
+              className="pl-1"
+              tagVariant={TAG_VARIANT_BY_TRACE_TYPE[type as BASE_TRACE_DATA_TYPE] ?? "gray"}
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-hidden p-4">
+          <ErrorCallout
+            error={data.error_info}
+            search={search}
+            isExpanded={isErrorExpanded}
+            onExpandedChange={onErrorExpandedChange}
+          />
+
+          <Tabs defaultValue={defaultTab} value={selectedTab!} onValueChange={setTab}>
+            <TabsList variant="segmented-primary">
+              {canShowMessagesTab && (
+                <TabsTrigger variant="segmented-primary" size="sm" value="messages">
+                  Messages
+                </TabsTrigger>
+              )}
+              <TabsTrigger variant="segmented-primary" size="sm" value="details">
+                Details
+              </TabsTrigger>
+              <TabsTrigger variant="segmented-primary" size="sm" value="feedback_scores">
+                Feedback scores
+                <ExplainerIcon
+                  className="ml-1 size-3"
+                  {...EXPLAINERS_MAP[EXPLAINER_ID.what_are_feedback_scores]}
+                />
+              </TabsTrigger>
+              {hasPrompts && (
+                <TabsTrigger variant="segmented-primary" size="sm" value="prompts">
+                  Prompts
+                </TabsTrigger>
+              )}
+              {hasSpanAgentGraph && (
+                <TabsTrigger variant="segmented-primary" size="sm" value="graph">
+                  Agent graph
+                </TabsTrigger>
+              )}
+              {hasGrounding && (
+                <TabsTrigger variant="segmented-primary" size="sm" value="grounding">
+                  Grounding
+                </TabsTrigger>
+              )}
+            </TabsList>
+            {canShowMessagesTab && (
+              <TabsContent value="messages">
+                <MessagesTab
+                  transformedInput={transformedInput}
+                  transformedOutput={transformedOutput}
+                  media={media}
+                  isLoading={isSpanInputOutputLoading}
+                  scrollContainerRef={rootScrollRef}
+                />
+              </TabsContent>
+            )}
+            <TabsContent value="details">
+              <DetailsTab data={data} isLoading={isSpanInputOutputLoading} search={search} />
             </TabsContent>
-          )}
-          {hasSpanAgentGraph && (
-            <TabsContent value="graph">
-              <AgentGraphTab data={agentGraphData} />
+            <TabsContent value="feedback_scores">
+              <div className="space-y-4">
+                <div>
+                  <ConfigurableFeedbackScoreTable
+                    title={isTrace ? "Trace scores" : "Span scores"}
+                    feedbackScores={data.feedback_scores}
+                    onDeleteFeedbackScore={
+                      canAnnotateTraceSpanThread ? onDeleteFeedbackScore : undefined
+                    }
+                    onAddHumanReview={() => setActiveSection(DetailsActionSection.Annotations)}
+                    entityType={entityType}
+                    isAggregatedSpanScores={false}
+                  />
+                </div>
+                {isTrace && hasSpanFeedbackScores && traceData && (
+                  <div>
+                    <ConfigurableFeedbackScoreTable
+                      title="Span scores"
+                      feedbackScores={traceData.span_feedback_scores}
+                      onDeleteFeedbackScore={
+                        canAnnotateTraceSpanThread ? onDeleteFeedbackScore : undefined
+                      }
+                      onAddHumanReview={() => setActiveSection(DetailsActionSection.Annotations)}
+                      entityType="span"
+                      isAggregatedSpanScores={true}
+                    />
+                  </div>
+                )}
+              </div>
             </TabsContent>
-          )}
-        </Tabs>
+            {hasPrompts && (
+              <TabsContent value="prompts">
+                <PromptsTab data={data} search={search} />
+              </TabsContent>
+            )}
+            {hasSpanAgentGraph && (
+              <TabsContent value="graph">
+                <AgentGraphTab data={agentGraphData} />
+              </TabsContent>
+            )}
+            {hasGrounding && ragExtraction && (
+              <TabsContent value="grounding">
+                <GroundingTab extraction={ragExtraction} />
+              </TabsContent>
+            )}
+          </Tabs>
+        </div>
       </div>
     </div>
   );

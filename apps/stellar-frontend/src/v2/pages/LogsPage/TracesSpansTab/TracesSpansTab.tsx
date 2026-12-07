@@ -1,17 +1,9 @@
-import React, { useCallback, useMemo, useState, useEffect } from "react";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import useLocalStorageState from "use-local-storage-state";
-import {
-  ColumnPinningState,
-  ColumnSort,
-  RowSelectionState,
-} from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
+import { ColumnPinningState, ColumnSort, RowSelectionState } from "@tanstack/react-table";
+import { ArrowUp, ExternalLink, Radio } from "lucide-react";
+import { cn } from "@/lib/utils";
 import findIndex from "lodash/findIndex";
 import isObject from "lodash/isObject";
 import isNumber from "lodash/isNumber";
@@ -30,9 +22,7 @@ import { ProjectDateRangeConfig } from "@/v2/pages-shared/traces/resolveProjectD
 import EnvironmentFilterSelect from "@/v2/pages-shared/traces/EnvironmentFilterSelect/EnvironmentFilterSelect";
 
 import useTracesOrSpansExist from "@/hooks/useTracesOrSpansExist";
-import useTracesOrSpansList, {
-  TRACE_DATA_TYPE,
-} from "@/hooks/useTracesOrSpansList";
+import useTracesOrSpansList, { TRACE_DATA_TYPE } from "@/hooks/useTracesOrSpansList";
 import useTracesOrSpansScoresColumns from "@/hooks/useTracesOrSpansScoresColumns";
 import {
   COLUMN_ANNOTATION_QUEUES_ID,
@@ -72,10 +62,7 @@ import {
   buildTraceChipDefinitions,
 } from "@/v2/pages-shared/traces/traceChipDefinitions";
 import useTopicChipOptions from "@/v2/pages-shared/traces/useTopicChipOptions";
-import {
-  normalizeMetadataPaths,
-  buildDynamicMetadataColumns,
-} from "@/lib/metadata";
+import { normalizeMetadataPaths, buildDynamicMetadataColumns } from "@/lib/metadata";
 import { BaseTraceData, Span, Trace, LOGS_SOURCE } from "@/types/traces";
 import { convertColumnDataToColumn, migrateSelectedColumns } from "@/lib/table";
 import { getJSONPaths } from "@/lib/utils";
@@ -107,10 +94,7 @@ import AutodetectCell from "@/shared/DataTableCells/AutodetectCell";
 import ListCell from "@/shared/DataTableCells/ListCell";
 import EnvironmentCell from "@/shared/DataTableCells/EnvironmentCell";
 import CostCell from "@/shared/DataTableCells/CostCell";
-import {
-  SpanCostCell,
-  TraceCostCell,
-} from "@/shared/CostBreakdown/CostBreakdownCells";
+import { SpanCostCell, TraceCostCell } from "@/shared/CostBreakdown/CostBreakdownCells";
 import ErrorCell from "@/shared/DataTableCells/ErrorCell";
 import DurationCell from "@/shared/DataTableCells/DurationCell";
 import { withExplain } from "@/v2/pages/LogsPage/explain/withExplain";
@@ -162,14 +146,14 @@ import MetricsSummary from "@/v2/pages-shared/traces/MetricsSummary/MetricsSumma
 const getRowId = (d: Trace | Span) => d.id;
 
 const REFETCH_INTERVAL = 30000;
+const LIVE_TAIL_REFETCH_INTERVAL = 2500;
 
 const SPAN_FEEDBACK_SCORE_SUFFIX = " (span)";
 
 const formatSpanScoreLabel = (scoreName: string): string =>
   `${scoreName}${SPAN_FEEDBACK_SCORE_SUFFIX}`;
 
-const parseSpanScoreName = (label: string): string =>
-  label.replace(SPAN_FEEDBACK_SCORE_SUFFIX, "");
+const parseSpanScoreName = (label: string): string => label.replace(SPAN_FEEDBACK_SCORE_SUFFIX, "");
 
 const SHARED_COLUMNS: ColumnData<BaseTraceData>[] = [
   {
@@ -249,27 +233,21 @@ const SHARED_COLUMNS: ColumnData<BaseTraceData>[] = [
     label: "Total tokens",
     type: COLUMN_TYPE.number,
     accessorFn: (row) =>
-      row.usage && isNumber(row.usage.total_tokens)
-        ? `${row.usage.total_tokens}`
-        : "-",
+      row.usage && isNumber(row.usage.total_tokens) ? `${row.usage.total_tokens}` : "-",
   },
   {
     id: "usage.prompt_tokens",
     label: "Total input tokens",
     type: COLUMN_TYPE.number,
     accessorFn: (row) =>
-      row.usage && isNumber(row.usage.prompt_tokens)
-        ? `${row.usage.prompt_tokens}`
-        : "-",
+      row.usage && isNumber(row.usage.prompt_tokens) ? `${row.usage.prompt_tokens}` : "-",
   },
   {
     id: "usage.completion_tokens",
     label: "Total output tokens",
     type: COLUMN_TYPE.number,
     accessorFn: (row) =>
-      row.usage && isNumber(row.usage.completion_tokens)
-        ? `${row.usage.completion_tokens}`
-        : "-",
+      row.usage && isNumber(row.usage.completion_tokens) ? `${row.usage.completion_tokens}` : "-",
   },
   {
     id: "total_estimated_cost",
@@ -279,8 +257,7 @@ const SHARED_COLUMNS: ColumnData<BaseTraceData>[] = [
     explainer: EXPLAINERS_MAP[EXPLAINER_ID.hows_the_cost_estimated],
     size: 160,
     statisticDataFormater: formatCost,
-    statisticTooltipFormater: (value: number) =>
-      formatCost(value, { modifier: "full" }),
+    statisticTooltipFormater: (value: number) => formatCost(value, { modifier: "full" }),
   },
 ];
 
@@ -290,9 +267,7 @@ const METADATA_MAIN_COLUMN_DATA: ColumnData<BaseTraceData>[] = [
     label: "Metadata",
     type: COLUMN_TYPE.dictionary,
     accessorFn: (row) =>
-      isObject(row.metadata)
-        ? JSON.stringify(row.metadata, null, 2)
-        : row.metadata,
+      isObject(row.metadata) ? JSON.stringify(row.metadata, null, 2) : row.metadata,
     cell: CodeCell as never,
   },
 ];
@@ -563,24 +538,14 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
   const { open: openQuickstart } = useOpenQuickStartDialog();
   const truncationEnabled = useTruncationEnabled();
 
-  const {
-    dateRange,
-    handleDateRangeChange,
-    intervalStart,
-    intervalEnd,
-    minDate,
-    maxDate,
-  } = useMetricDateRangeWithQueryAndStorage({
-    excludePresets: [DATE_RANGE_PRESET_ALLTIME],
-    ...dateRangeConfig,
+  const { dateRange, handleDateRangeChange, intervalStart, intervalEnd, minDate, maxDate } =
+    useMetricDateRangeWithQueryAndStorage({
+      excludePresets: [DATE_RANGE_PRESET_ALLTIME],
+      ...dateRangeConfig,
+    });
+  const [search = "", setSearch] = useQueryParam(`${type}_search`, StringParam, {
+    updateType: "replaceIn",
   });
-  const [search = "", setSearch] = useQueryParam(
-    `${type}_search`,
-    StringParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
   const trimmedSearch = (search as string).trim().toLowerCase();
 
   const [traceId = "", setTraceId] = useQueryParam("trace", StringParam, {
@@ -599,9 +564,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     updateType: "replaceIn",
   });
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: `${type}-${PAGINATION_SIZE_KEY_SUFFIX}`,
     queryKey: "size",
     defaultValue: 100,
@@ -609,17 +572,11 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     syncQueryWithLocalStorageOnInit: true,
   });
 
-  const [, setLastSection] = useQueryParam(
-    "lastSection",
-    DetailsActionSectionParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [, setLastSection] = useQueryParam("lastSection", DetailsActionSectionParam, {
+    updateType: "replaceIn",
+  });
 
-  const [height, setHeight] = useQueryParamAndLocalStorageState<
-    string | null | undefined
-  >({
+  const [height, setHeight] = useQueryParamAndLocalStorageState<string | null | undefined>({
     localStorageKey: `${type}-${ROW_HEIGHT_KEY_SUFFIX}`,
     queryKey: "height",
     defaultValue: ROW_HEIGHT.small,
@@ -627,9 +584,12 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     syncQueryWithLocalStorageOnInit: true,
   });
 
-  const isGuardrailsEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.GUARDRAILS_ENABLED,
-  );
+  const isGuardrailsEnabled = useIsFeatureEnabled(FeatureToggleKeys.GUARDRAILS_ENABLED);
+  const [liveTail, setLiveTail] = useState(false);
+  const [newRowsCount, setNewRowsCount] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const seenRowIdsRef = useRef<Set<string>>(new Set());
+  const effectiveRefetchInterval = liveTail ? LIVE_TAIL_REFETCH_INTERVAL : REFETCH_INTERVAL;
   const filtersUrlKey = getLogsFiltersUrlKey(type);
   const filtersMemoryKey = getLogsFiltersMemoryKey(projectId, filtersUrlKey);
   const { topicChip, onChipOpen: onTopicChipOpen } = useTopicChipOptions({
@@ -638,9 +598,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     filtersUrlKey,
     filtersMemoryKey,
   });
-  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<
-    ColumnSort[]
-  >({
+  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<ColumnSort[]>({
     localStorageKey: `${type}-${COLUMNS_SORT_KEY_SUFFIX}`,
     queryKey: `${type}_sorting`,
     defaultValue: [],
@@ -662,19 +620,17 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
       },
     );
 
-  const {
-    data: spanFeedbackScoresData,
-    isPending: isSpanFeedbackScoresPending,
-  } = useTracesOrSpansScoresColumns(
-    {
-      projectId,
-      type: TRACE_DATA_TYPE.spans,
-    },
-    {
-      enabled: type === TRACE_DATA_TYPE.traces,
-      refetchInterval: REFETCH_INTERVAL,
-    },
-  );
+  const { data: spanFeedbackScoresData, isPending: isSpanFeedbackScoresPending } =
+    useTracesOrSpansScoresColumns(
+      {
+        projectId,
+        type: TRACE_DATA_TYPE.spans,
+      },
+      {
+        enabled: type === TRACE_DATA_TYPE.traces,
+        refetchInterval: REFETCH_INTERVAL,
+      },
+    );
 
   const traceScoreOptions = useMemo(
     () => ({
@@ -687,9 +643,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
   const spanScoreOptions = useMemo(() => {
     const isTracesActive = type === TRACE_DATA_TYPE.traces;
     const source = isTracesActive ? spanFeedbackScoresData : feedbackScoresData;
-    const isPending = isTracesActive
-      ? isSpanFeedbackScoresPending
-      : isFeedbackScoresPending;
+    const isPending = isTracesActive ? isSpanFeedbackScoresPending : isFeedbackScoresPending;
     return {
       items: (source?.scores ?? []).map((s) => s.name),
       isLoading: isPending,
@@ -712,13 +666,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
         logsSource: LOGS_SOURCE.sdk,
         topicChip,
       }),
-    [
-      isGuardrailsEnabled,
-      topicChip,
-      projectId,
-      traceScoreOptions,
-      spanScoreOptions,
-    ],
+    [isGuardrailsEnabled, topicChip, projectId, traceScoreOptions, spanScoreOptions],
   );
 
   const spanChipDefinitions = useMemo<ChipDefinition[]>(() => {
@@ -750,9 +698,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
   }, [isGuardrailsEnabled, projectId, spanScoreOptions]);
 
   const chipDefinitions =
-    type === TRACE_DATA_TYPE.traces
-      ? traceChipDefinitions
-      : spanChipDefinitions;
+    type === TRACE_DATA_TYPE.traces ? traceChipDefinitions : spanChipDefinitions;
   const defaultPinned = LOGS_DEFAULT_PINNED_CHIPS[type];
   const tableId = LOGS_TABLE_ID[type];
   const {
@@ -786,8 +732,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     [setOpenChipId, onTopicChipOpen],
   );
 
-  const { environment, envIsValid, changeEnvironment } =
-    useLogsEnvironment(projectId);
+  const { environment, envIsValid, changeEnvironment } = useLogsEnvironment(projectId);
 
   useEffect(() => {
     if (envIsValid === false) setPage(1);
@@ -830,9 +775,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     {
       defaultValue: migrateSelectedColumns(
         `${type}-${SELECTED_COLUMNS_KEY_SUFFIX}`,
-        type === TRACE_DATA_TYPE.traces
-          ? DEFAULT_TRACES_COLUMNS
-          : DEFAULT_SPANS_COLUMNS,
+        type === TRACE_DATA_TYPE.traces ? DEFAULT_TRACES_COLUMNS : DEFAULT_SPANS_COLUMNS,
         [COLUMN_ID_ID, "start_time"],
       ),
     },
@@ -842,24 +785,17 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
   const excludeFields = useMemo(() => {
     const exclude: string[] = [];
 
-    if (
-      type === TRACE_DATA_TYPE.traces &&
-      !selectedColumns.includes(COLUMN_EXPERIMENT_ID)
-    ) {
+    if (type === TRACE_DATA_TYPE.traces && !selectedColumns.includes(COLUMN_EXPERIMENT_ID)) {
       exclude.push("experiment");
     }
 
-    if (
-      type === TRACE_DATA_TYPE.traces &&
-      !selectedColumns.includes(COLUMN_ANNOTATION_QUEUES_ID)
-    ) {
+    if (type === TRACE_DATA_TYPE.traces && !selectedColumns.includes(COLUMN_ANNOTATION_QUEUES_ID)) {
       exclude.push(COLUMN_ANNOTATION_QUEUES_ID);
     }
 
     const hasFeedbackScoreColumn = selectedColumns.some(
       (col) =>
-        col.startsWith(COLUMN_FEEDBACK_SCORES_ID) ||
-        col.startsWith(COLUMN_SPAN_FEEDBACK_SCORES_ID),
+        col.startsWith(COLUMN_FEEDBACK_SCORES_ID) || col.startsWith(COLUMN_SPAN_FEEDBACK_SCORES_ID),
     );
     if (!hasFeedbackScoreColumn) {
       exclude.push("feedback_scores");
@@ -876,29 +812,28 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     return () => clearTimeout(timer);
   }, []);
 
-  const { data, isPending, isPlaceholderData, isFetching, refetch } =
-    useTracesOrSpansList(
-      {
-        projectId,
-        type: type as TRACE_DATA_TYPE,
-        sorting: sortedColumns,
-        filters: effectiveFilters,
-        page: page as number,
-        size: size as number,
-        search: trimmedSearch,
-        truncate: truncationEnabled,
-        stripAttachments: true,
-        fromTime: intervalStart,
-        toTime: intervalEnd,
-        exclude: excludeFields,
-        logsSource: LOGS_SOURCE.sdk,
-      },
-      {
-        enabled: isTableDataEnabled,
-        refetchInterval: REFETCH_INTERVAL,
-        refetchOnMount: false,
-      },
-    );
+  const { data, isPending, isPlaceholderData, isFetching, refetch } = useTracesOrSpansList(
+    {
+      projectId,
+      type: type as TRACE_DATA_TYPE,
+      sorting: sortedColumns,
+      filters: effectiveFilters,
+      page: page as number,
+      size: size as number,
+      search: trimmedSearch,
+      truncate: truncationEnabled,
+      stripAttachments: true,
+      fromTime: intervalStart,
+      toTime: intervalEnd,
+      exclude: excludeFields,
+      logsSource: LOGS_SOURCE.sdk,
+    },
+    {
+      enabled: isTableDataEnabled,
+      refetchInterval: effectiveRefetchInterval,
+      refetchOnMount: false,
+    },
+  );
 
   const { refetch: refetchExportData } = useTracesOrSpansList(
     {
@@ -921,21 +856,20 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     },
   );
 
-  const { data: statisticData, refetch: refetchStatistic } =
-    useTracesOrSpansStatistic(
-      {
-        projectId,
-        type: type as TRACE_DATA_TYPE,
-        filters: effectiveFilters,
-        search: trimmedSearch,
-        fromTime: intervalStart,
-        toTime: intervalEnd,
-        logsSource: LOGS_SOURCE.sdk,
-      },
-      {
-        refetchInterval: REFETCH_INTERVAL,
-      },
-    );
+  const { data: statisticData, refetch: refetchStatistic } = useTracesOrSpansStatistic(
+    {
+      projectId,
+      type: type as TRACE_DATA_TYPE,
+      filters: effectiveFilters,
+      search: trimmedSearch,
+      fromTime: intervalStart,
+      toTime: intervalEnd,
+      logsSource: LOGS_SOURCE.sdk,
+    },
+    {
+      refetchInterval: REFETCH_INTERVAL,
+    },
+  );
 
   // Cheap "does this project have any SDK-logged traces/spans?" probe for the empty-state decision.
   // Scoped to source=sdk to match the sdk-scoped list above, so a project whose only data is non-sdk
@@ -953,8 +887,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     },
   );
 
-  const isTableLoading =
-    isPending || isFeedbackScoresPending || isSpanFeedbackScoresPending;
+  const isTableLoading = isPending || isFeedbackScoresPending || isSpanFeedbackScoresPending;
 
   const handleClearFilters = useCallback(() => {
     setSearch("");
@@ -968,8 +901,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     [data?.content],
   );
 
-  const showEmptyState =
-    !isTableLoading && !hasProjectData && rows.length === 0 && page === 1;
+  const showEmptyState = !isTableLoading && !hasProjectData && rows.length === 0 && page === 1;
 
   // Extract metadata paths directly from loaded traces/spans data
   const metadataPaths = useMemo(() => {
@@ -982,10 +914,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     return uniq(allPaths).sort();
   }, [rows]);
 
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
 
   const columnsStatistic: ColumnsStatistic = useMemo(
     () => statisticData?.stats ?? [],
@@ -1002,23 +931,26 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     },
   );
 
-  const [scoresColumnsOrder, setScoresColumnsOrder] = useLocalStorageState<
-    string[]
-  >(`${type}-${COLUMNS_SCORES_ORDER_KEY_SUFFIX}`, {
-    defaultValue: [],
-  });
+  const [scoresColumnsOrder, setScoresColumnsOrder] = useLocalStorageState<string[]>(
+    `${type}-${COLUMNS_SCORES_ORDER_KEY_SUFFIX}`,
+    {
+      defaultValue: [],
+    },
+  );
 
-  const [metadataColumnsOrder, setMetadataColumnsOrder] = useLocalStorageState<
-    string[]
-  >(`${type}-${COLUMNS_METADATA_ORDER_KEY_SUFFIX}`, {
-    defaultValue: [COLUMN_METADATA_ID],
-  });
+  const [metadataColumnsOrder, setMetadataColumnsOrder] = useLocalStorageState<string[]>(
+    `${type}-${COLUMNS_METADATA_ORDER_KEY_SUFFIX}`,
+    {
+      defaultValue: [COLUMN_METADATA_ID],
+    },
+  );
 
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(`${type}-${COLUMNS_WIDTH_KEY_SUFFIX}`, {
-    defaultValue: {},
-  });
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    `${type}-${COLUMNS_WIDTH_KEY_SUFFIX}`,
+    {
+      defaultValue: {},
+    },
+  );
 
   const dynamicScoresColumns = useMemo(() => {
     return (feedbackScoresData?.scores?.slice() ?? [])
@@ -1073,8 +1005,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
           type: columnType,
           header: FeedbackScoreHeader as never,
           cell: resolveFeedbackScoreCell(label) as never,
-          accessorFn: (row) =>
-            row.feedback_scores?.find((f) => f.name === label),
+          accessorFn: (row) => row.feedback_scores?.find((f) => f.name === label),
           statisticKey: `${COLUMN_FEEDBACK_SCORES_ID}.${label}`,
           statisticDataFormater: formatScoreDisplay,
         }) as ColumnData<BaseTraceData>,
@@ -1093,9 +1024,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
             header: FeedbackScoreHeader as never,
             cell: FeedbackScoreCell as never,
             accessorFn: (row) =>
-              (row as Trace).span_feedback_scores?.find(
-                (f) => f.name === scoreName,
-              ),
+              (row as Trace).span_feedback_scores?.find((f) => f.name === scoreName),
             statisticKey: `${COLUMN_SPAN_FEEDBACK_SCORES_ID}.${scoreName}`,
             statisticDataFormater: formatScoreDisplay,
           } as ColumnData<BaseTraceData>;
@@ -1111,9 +1040,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     // Add individual metadata field columns (without main "Metadata" column)
     const fieldColumns = dynamicMetadataColumns.map(({ label, id }) => {
       // Change label from ".ITEM" to "Metadata.ITEM"
-      const columnLabel = label.startsWith(".")
-        ? `Metadata${label}`
-        : `Metadata.${label}`;
+      const columnLabel = label.startsWith(".") ? `Metadata${label}` : `Metadata.${label}`;
 
       return {
         id,
@@ -1147,9 +1074,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     return rows.filter((row) => rowSelection[row.id]);
   }, [rowSelection, rows]);
 
-  const getDataForExport = useCallback(async (): Promise<
-    Array<Trace | Span>
-  > => {
+  const getDataForExport = useCallback(async (): Promise<Array<Trace | Span>> => {
     const result = await refetchExportData();
 
     if (result.error) {
@@ -1265,8 +1190,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
               id: "llm_span_count",
               label: "LLM calls count",
               type: COLUMN_TYPE.number,
-              accessorFn: (row: BaseTraceData) =>
-                get(row, "llm_span_count", "-"),
+              accessorFn: (row: BaseTraceData) => get(row, "llm_span_count", "-"),
             },
             {
               id: "thread_id",
@@ -1298,8 +1222,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
               label: "Annotation queues",
               type: COLUMN_TYPE.list,
               size: 220,
-              accessorFn: (row: BaseTraceData) =>
-                get(row, "annotation_queues", []),
+              accessorFn: (row: BaseTraceData) => get(row, "annotation_queues", []),
               cell: ResourceListCell as never,
               customMeta: {
                 nameKey: "name",
@@ -1337,8 +1260,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
               label: "Guardrails",
               statisticKey: COLUMN_GUARDRAIL_STATISTIC_ID,
               type: COLUMN_TYPE.category,
-              accessorFn: (row: BaseTraceData) =>
-                row.guardrails_validations || [],
+              accessorFn: (row: BaseTraceData) => row.guardrails_validations || [],
               cell: GuardrailsCell as never,
               statisticDataFormater: (value: number) => `${value} failed`,
             },
@@ -1346,33 +1268,21 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
         : []),
       // Note: metadataColumnsData is NOT added here - it goes in columnSections instead
     ];
-  }, [
-    type,
-    handleThreadIdClick,
-    isGuardrailsEnabled,
-    addTagFilter,
-    explainCells,
-  ]);
+  }, [type, handleThreadIdClick, isGuardrailsEnabled, addTagFilter, explainCells]);
 
   const columns = useMemo(() => {
     return [
-      generateSelectColumDef<Trace | Span>(
-        undefined,
-        PAGE_BODY_SELECT_COLUMN_SIZE,
-      ),
+      generateSelectColumDef<Trace | Span>(undefined, PAGE_BODY_SELECT_COLUMN_SIZE),
       ...convertColumnDataToColumn<BaseTraceData, Span | Trace>(columnData, {
         columnsOrder,
         selectedColumns,
         sortableColumns: sortableBy,
       }),
-      ...convertColumnDataToColumn<BaseTraceData, Span | Trace>(
-        scoresColumnsData,
-        {
-          columnsOrder: scoresColumnsOrder,
-          selectedColumns,
-          sortableColumns: sortableBy,
-        },
-      ),
+      ...convertColumnDataToColumn<BaseTraceData, Span | Trace>(scoresColumnsData, {
+        columnsOrder: scoresColumnsOrder,
+        selectedColumns,
+        sortableColumns: sortableBy,
+      }),
       ...convertColumnDataToColumn<BaseTraceData, Span | Trace>(
         [...METADATA_MAIN_COLUMN_DATA, ...metadataColumnsData],
         {
@@ -1404,8 +1314,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
       .filter((c) =>
         c === COLUMN_SELECT_ID
           ? false
-          : selectedColumns.includes(c) ||
-            (DEFAULT_TRACES_COLUMN_PINNING.left || []).includes(c),
+          : selectedColumns.includes(c) || (DEFAULT_TRACES_COLUMN_PINNING.left || []).includes(c),
       );
   }, [columns, selectedColumns]);
 
@@ -1419,6 +1328,69 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     (shift: number) => handleRowClick(rows[rowIndex + shift]),
     [handleRowClick, rowIndex, rows],
   );
+
+  // Track newly arrived rows while Live Tail is enabled
+  useEffect(() => {
+    if (!liveTail) {
+      seenRowIdsRef.current = new Set(rows.map((r) => r.id));
+      setNewRowsCount(0);
+      return;
+    }
+    if (rows.length === 0) return;
+    if (seenRowIdsRef.current.size === 0) {
+      seenRowIdsRef.current = new Set(rows.map((r) => r.id));
+      return;
+    }
+    let arrived = 0;
+    for (const r of rows) {
+      if (!seenRowIdsRef.current.has(r.id)) {
+        arrived++;
+        seenRowIdsRef.current.add(r.id);
+      }
+    }
+    if (arrived > 0) {
+      setNewRowsCount((prev) => prev + arrived);
+    }
+  }, [liveTail, rows]);
+
+  // Keyboard triage: j / k step through traces, / focuses search
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          target.closest(".cm-editor"))
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (rows.length === 0) return;
+
+      if (event.key.toLowerCase() === "j") {
+        event.preventDefault();
+        const nextIdx = rowIndex >= 0 ? Math.min(rows.length - 1, rowIndex + 1) : 0;
+        handleRowClick(rows[nextIdx]);
+      } else if (event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        const prevIdx = rowIndex > 0 ? rowIndex - 1 : 0;
+        handleRowClick(rows[prevIdx]);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [rows, rowIndex, handleRowClick]);
 
   const handleClose = useCallback(() => {
     setThreadId("");
@@ -1459,10 +1431,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
       },
     ];
 
-    const allMetadataColumns = [
-      ...METADATA_MAIN_COLUMN_DATA,
-      ...metadataColumnsData,
-    ];
+    const allMetadataColumns = [...METADATA_MAIN_COLUMN_DATA, ...metadataColumnsData];
 
     if (allMetadataColumns.length > 0) {
       sections.push({
@@ -1509,9 +1478,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
             layout="labeled"
             size="xs"
             excludeFromSelectAll={
-              metadataColumnsData.length > 0
-                ? metadataColumnsData.map((col) => col.id)
-                : []
+              metadataColumnsData.length > 0 ? metadataColumnsData.map((col) => col.id) : []
             }
           />
           <Separator orientation="vertical" className="mx-2 h-6" />
@@ -1530,10 +1497,22 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
             hideAlltime
           />
           <Separator orientation="vertical" className="mx-2 h-6" />
+          <button
+            type="button"
+            onClick={() => setLiveTail((prev) => !prev)}
+            className={cn(
+              "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-all duration-150 ease-studio active:scale-[0.98]",
+              liveTail
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shadow-sm"
+                : "border-border bg-surface-1 text-muted-foreground hover:border-primary/30 hover:bg-surface-2 hover:text-foreground",
+            )}
+            title="Toggle real-time trace polling (every 2.5s)"
+          >
+            <Radio className={cn("size-3.5", liveTail && "animate-pulse text-emerald-500")} />
+            <span>{liveTail ? "Live" : "Live tail"}</span>
+          </button>
           <RefreshButton
-            tooltip={`Refresh ${
-              type === TRACE_DATA_TYPE.traces ? "traces" : "spans"
-            } list`}
+            tooltip={`Refresh ${type === TRACE_DATA_TYPE.traces ? "traces" : "spans"} list`}
             size="icon-xs"
             isFetching={isFetching}
             onRefresh={() => {
@@ -1543,11 +1522,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
           />
         </div>
       </PageBodyStickyContainer>
-      <PageBodyStickyContainer
-        className="pt-3"
-        direction="horizontal"
-        limitWidth
-      >
+      <PageBodyStickyContainer className="pt-3" direction="horizontal" limitWidth>
         <MetricsSummary
           projectId={projectId}
           entityType={type === TRACE_DATA_TYPE.traces ? "traces" : "spans"}
@@ -1577,11 +1552,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
           />
         </SelectionActionBar>
       ) : (
-        <PageBodyStickyContainer
-          className="py-3"
-          direction="bidirectional"
-          limitWidth
-        >
+        <PageBodyStickyContainer className="py-3" direction="bidirectional" limitWidth>
           <FilterChipBar
             chipsPinned={chipsPinned}
             chipsUnpinned={chipsUnpinned}
@@ -1597,15 +1568,36 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
             onOpenChipIdChange={handleOpenChipIdChange}
             prefix={
               <SearchInput
+                ref={searchInputRef}
                 searchText={search as string}
                 setSearchText={setSearch}
-                placeholder="Search by anything"
+                placeholder="Search by anything (/)"
                 className="w-[200px] shrink-0"
                 dimension="xs"
               />
             }
           />
         </PageBodyStickyContainer>
+      )}
+
+      {liveTail && newRowsCount > 0 && (
+        <div className="pointer-events-none sticky top-3 z-20 flex h-0 justify-center">
+          <button
+            type="button"
+            onClick={(e) => {
+              setNewRowsCount(0);
+              const scrollParent = e.currentTarget.closest(".overflow-auto");
+              scrollParent?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="studio-glass pointer-events-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-emerald-500/40 px-3 text-xs font-medium text-emerald-600 shadow-lg transition-transform hover:scale-[1.02] dark:text-emerald-400"
+          >
+            <ArrowUp className="size-3.5" />
+            <span className="tabular-nums">
+              {newRowsCount} new {type === TRACE_DATA_TYPE.spans ? "span" : "trace"}
+              {newRowsCount === 1 ? "" : "s"} · Jump to top
+            </span>
+          </button>
+        </div>
       )}
 
       <DataTableStateHandler
@@ -1662,9 +1654,7 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
           noData={
             <DataTableNoMatchingData
               onClearFilters={
-                search || chipFilters.length > 0 || environment
-                  ? handleClearFilters
-                  : undefined
+                search || chipFilters.length > 0 || environment ? handleClearFilters : undefined
               }
             />
           }

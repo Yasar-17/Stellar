@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { BooleanParam, JsonParam, useQueryParam } from "use-query-params";
@@ -15,15 +9,14 @@ import useLocalStorageState from "use-local-storage-state";
 
 import { OnChangeFn } from "@/types/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/ui/dialog";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/ui/resizable";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/ui/resizable";
 import useTraceById from "@/api/traces/useTraceById";
 import { Skeleton } from "@/ui/skeleton";
+import { Flame, GitBranch, ListTree } from "lucide-react";
+import { cn } from "@/lib/utils";
 import TraceDataViewer from "./TraceDataViewer/TraceDataViewer";
 import TraceTreeViewer from "./TraceTreeViewer/TraceTreeViewer";
+import TraceFlamegraphViewer from "./TraceTreeViewer/TraceFlamegraphViewer";
 import TraceAIViewer from "./TraceAIViewer/TraceAIViewer";
 import AnnotatePanel from "./AnnotatePanel/AnnotatePanel";
 import AgentGraphHeader from "./AgentGraphHeader";
@@ -47,10 +40,7 @@ import {
   SELECTED_TREE_DATABLOCKS_DEFAULT_VALUE,
 } from "@/v2/pages-shared/traces/TraceDetailsPanel/treeConfig";
 import get from "lodash/get";
-import {
-  METADATA_AGENT_GRAPH_KEY,
-  TRACE_TYPE_FOR_TREE,
-} from "@/constants/traces";
+import { METADATA_AGENT_GRAPH_KEY, TRACE_TYPE_FOR_TREE } from "@/constants/traces";
 import { usePermissions } from "@/contexts/PermissionsContext";
 import { useVisibleSpans } from "@/v2/pages-shared/traces/hiddenSpans";
 import { OpikEvent, trackEvent } from "@/lib/analytics/tracking";
@@ -61,18 +51,12 @@ import { McpHintTarget } from "@/v2/pages-shared/traces/TraceDetailsPanel/McpHin
 const MAX_SPANS_LOAD_SIZE = 15000;
 const EMPTY_FILTERS: unknown[] = [];
 
-const TREE_ROW_INDENTS = [
-  0, 20, 20, 40, 20, 40, 60, 20, 40, 20, 40, 60,
-] as const;
+const TREE_ROW_INDENTS = [0, 20, 20, 40, 20, 40, 60, 20, 40, 20, 40, 60] as const;
 
 const TraceTreeSkeleton: React.FC = () => (
   <div className="flex size-full flex-col gap-2 overflow-hidden p-4">
     {TREE_ROW_INDENTS.map((indent, i) => (
-      <div
-        key={i}
-        className="flex items-center gap-1"
-        style={{ paddingLeft: indent }}
-      >
+      <div key={i} className="flex items-center gap-1" style={{ paddingLeft: indent }}>
         <Skeleton className="size-4 shrink-0" />
         <Skeleton className="h-4 flex-1" />
       </div>
@@ -132,8 +116,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
   hideAnnotateActions,
   showMcpHint,
 }) => {
-  const [activeSection, setActiveSection] =
-    useDetailsActionSectionState("lastSection");
+  const [activeSection, setActiveSection] = useDetailsActionSectionState("lastSection");
   const { flattenedTree, expandToRow } = useTreeDetailsStore();
   const [isGraphCollapsed = false, setIsGraphCollapsed] = useQueryParam(
     `trace_panel_graph_collapsed`,
@@ -141,6 +124,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
     { updateType: "replaceIn" },
   );
   const [isGraphFullscreen, setIsGraphFullscreen] = useState(false);
+  const [treeViewMode, setTreeViewMode] = useState<"tree" | "flamegraph" | "graph">("tree");
   // Scoped to a node, not a bare boolean: the section is one component reused
   // across the tree, so a flag would read as open on a node nobody opened.
   const [errorOpenFor, setErrorOpenFor] = useState<string | null>(null);
@@ -148,28 +132,17 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
   const [hintShownFor, setHintShownFor] = useState<string | null>(null);
   const mcpInstallMode = useMcpInstallMode();
 
-  const [search = undefined, setSearch] = useQueryParam(
-    `trace_panel_search`,
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [search = undefined, setSearch] = useQueryParam(`trace_panel_search`, JsonParam, {
+    updateType: "replaceIn",
+  });
 
-  const [filters = EMPTY_FILTERS, setFilters] = useQueryParam(
-    `trace_panel_filters`,
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [filters = EMPTY_FILTERS, setFilters] = useQueryParam(`trace_panel_filters`, JsonParam, {
+    updateType: "replaceIn",
+  });
 
-  const [treeConfig, setTreeConfig] = useLocalStorageState(
-    SELECTED_TREE_DATABLOCKS_KEY,
-    {
-      defaultValue: SELECTED_TREE_DATABLOCKS_DEFAULT_VALUE,
-    },
-  );
+  const [treeConfig, setTreeConfig] = useLocalStorageState(SELECTED_TREE_DATABLOCKS_KEY, {
+    defaultValue: SELECTED_TREE_DATABLOCKS_DEFAULT_VALUE,
+  });
 
   const {
     permissions: { canAnnotateTraceSpanThread },
@@ -193,8 +166,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
 
   // Spans can be ingested without their trace: the panel then shows the spans
   // logged with this trace id, without any trace data.
-  const isTraceMissing =
-    traceError instanceof AxiosError && traceError.response?.status === 404;
+  const isTraceMissing = traceError instanceof AxiosError && traceError.response?.status === 404;
 
   const projectId = externalProjectId || trace?.project_id || "";
 
@@ -216,11 +188,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
     },
   );
 
-  const agentGraphData = get(
-    trace,
-    ["metadata", METADATA_AGENT_GRAPH_KEY],
-    null,
-  );
+  const agentGraphData = get(trace, ["metadata", METADATA_AGENT_GRAPH_KEY], null);
   const handleRowSelect = useCallback(
     (id: string) => setSpanId(id === traceId ? "" : id),
     [setSpanId, traceId],
@@ -237,8 +205,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
 
   const dataToView = useMemo(() => {
     return spanId
-      ? (find(spansData?.content || [], (span: Span) => span.id === spanId) ??
-          trace)
+      ? (find(spansData?.content || [], (span: Span) => span.id === spanId) ?? trace)
       : trace;
   }, [spanId, spansData?.content, trace]);
 
@@ -253,8 +220,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
   // Built from what is on screen, not from the id in the url: a span that is
   // not among the loaded ones leaves the viewer showing the trace, and the
   // prompt would otherwise name a span whose error nobody can see.
-  const shownSpanId =
-    dataToView && dataToView.id !== traceId ? dataToView.id : "";
+  const shownSpanId = dataToView && dataToView.id !== traceId ? dataToView.id : "";
   const mcpHintTarget = useMemo<McpHintTarget>(
     () => ({
       traceId,
@@ -313,26 +279,16 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
 
   const spanCount = spansData?.content?.length ?? 0;
 
-  const allSpans = useMemo(
-    () => spansData?.content ?? [],
-    [spansData?.content],
-  );
+  const allSpans = useMemo(() => spansData?.content ?? [], [spansData?.content]);
   const displayedSpans = useVisibleSpans(allSpans);
   // Past the panel's span cap the list is partial, so the cost card loads the trace's costed spans itself.
-  const costSpans =
-    spansData && spansData.total <= spansData.content.length
-      ? allSpans
-      : undefined;
+  const costSpans = spansData && spansData.total <= spansData.content.length ? allSpans : undefined;
 
-  const traceType: BASE_TRACE_DATA_TYPE | undefined = trace
-    ? TRACE_TYPE_FOR_TREE
-    : undefined;
+  const traceType: BASE_TRACE_DATA_TYPE | undefined = trace ? TRACE_TYPE_FOR_TREE : undefined;
 
   const horizontalNavigation = useMemo(
     () =>
-      isBoolean(hasNextRow) &&
-      isBoolean(hasPreviousRow) &&
-      isFunction(onRowChange)
+      isBoolean(hasNextRow) && isBoolean(hasPreviousRow) && isFunction(onRowChange)
         ? {
             onChange: onRowChange,
             hasNext: hasNextRow,
@@ -411,74 +367,135 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
       isTraceMissing && activeSection === DetailsActionSection.AIAssistants;
 
     const showAgentGraph = !isLoading && Boolean(agentGraphData);
+    const activeTreeMode = treeViewMode === "graph" && !showAgentGraph ? "tree" : treeViewMode;
 
     return (
       <div className="relative size-full">
         <ResizablePanelGroup direction="horizontal" autoSaveId="trace-sidebar">
           <ResizablePanel id="tree-viewer" defaultSize={40} minSize={20}>
             <div className="flex size-full flex-col">
-              <TraceTreeToolbar
-                spanCount={spanCount}
-                search={search}
-                setSearch={setSearch}
-                filters={filters}
-                setFilters={setFilters}
-                isSpansLazyLoading={isSpansLazyLoading || isLoading}
-                treeData={treeData}
-                config={treeConfig}
-                setConfig={setTreeConfig}
-              />
-              {showAgentGraph && !isGraphCollapsed ? (
-                <ResizablePanelGroup
-                  direction="vertical"
-                  autoSaveId="trace-tree-graph"
-                  className="flex-auto"
-                >
-                  <ResizablePanel
-                    id="tree-content"
-                    defaultSize={60}
-                    minSize={20}
+              <div className="flex items-center justify-between gap-2 border-b border-border/80 bg-surface-2/60 px-3 py-1.5">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Execution View
+                </span>
+                <div className="inline-flex rounded-md border border-border bg-surface-1 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setTreeViewMode("tree")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                      activeTreeMode === "tree"
+                        ? "bg-primary/15 text-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    <div className="size-full overflow-hidden">
-                      {treeViewer}
-                    </div>
-                  </ResizablePanel>
-                  <ResizableHandle />
-                  <ResizablePanel
-                    id="agent-graph"
-                    defaultSize={40}
-                    minSize={15}
+                    <ListTree className="size-3" />
+                    Tree
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTreeViewMode("flamegraph")}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                      activeTreeMode === "flamegraph"
+                        ? "bg-primary/15 text-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    <div className="flex size-full flex-col overflow-hidden">
-                      <AgentGraphHeader
-                        isCollapsed={false}
-                        onToggleCollapse={() => setIsGraphCollapsed(true)}
-                        onFullscreen={() => setIsGraphFullscreen(true)}
-                        border="bottom"
-                      />
-                      <div className="flex-auto overflow-hidden p-2">
-                        <ClickableAgentGraph
-                          data={agentGraphData}
-                          treeData={treeData}
-                          rowId={spanId || traceId}
-                          onSelectRow={handleGraphRowSelect}
-                        />
-                      </div>
-                    </div>
-                  </ResizablePanel>
-                </ResizablePanelGroup>
+                    <Flame className="size-3" />
+                    Flamegraph
+                  </button>
+                  {showAgentGraph && (
+                    <button
+                      type="button"
+                      onClick={() => setTreeViewMode("graph")}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
+                        activeTreeMode === "graph"
+                          ? "bg-primary/15 text-primary"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <GitBranch className="size-3" />
+                      Graph
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {activeTreeMode === "flamegraph" ? (
+                <div className="flex-auto overflow-hidden">
+                  <TraceFlamegraphViewer
+                    traceId={traceId}
+                    trace={trace}
+                    spans={displayedSpans}
+                    rowId={selectedRowId}
+                    onSelectRow={handleRowSelect}
+                  />
+                </div>
+              ) : activeTreeMode === "graph" && agentGraphData ? (
+                <div className="flex flex-auto flex-col overflow-hidden p-2">
+                  <ClickableAgentGraph
+                    data={agentGraphData}
+                    treeData={treeData}
+                    rowId={spanId || traceId}
+                    onSelectRow={handleGraphRowSelect}
+                  />
+                </div>
               ) : (
                 <>
-                  <div className="relative flex-auto overflow-hidden">
-                    {treeViewer}
-                  </div>
-                  {showAgentGraph && (
-                    <AgentGraphHeader
-                      isCollapsed
-                      onToggleCollapse={() => setIsGraphCollapsed(false)}
-                      onFullscreen={() => setIsGraphFullscreen(true)}
-                      border="top"
-                    />
+                  <TraceTreeToolbar
+                    spanCount={spanCount}
+                    search={search}
+                    setSearch={setSearch}
+                    filters={filters}
+                    setFilters={setFilters}
+                    isSpansLazyLoading={isSpansLazyLoading || isLoading}
+                    treeData={treeData}
+                    config={treeConfig}
+                    setConfig={setTreeConfig}
+                  />
+                  {showAgentGraph && !isGraphCollapsed ? (
+                    <ResizablePanelGroup
+                      direction="vertical"
+                      autoSaveId="trace-tree-graph"
+                      className="flex-auto"
+                    >
+                      <ResizablePanel id="tree-content" defaultSize={60} minSize={20}>
+                        <div className="size-full overflow-hidden">{treeViewer}</div>
+                      </ResizablePanel>
+                      <ResizableHandle />
+                      <ResizablePanel id="agent-graph" defaultSize={40} minSize={15}>
+                        <div className="flex size-full flex-col overflow-hidden">
+                          <AgentGraphHeader
+                            isCollapsed={false}
+                            onToggleCollapse={() => setIsGraphCollapsed(true)}
+                            onFullscreen={() => setIsGraphFullscreen(true)}
+                            border="bottom"
+                          />
+                          <div className="flex-auto overflow-hidden p-2">
+                            <ClickableAgentGraph
+                              data={agentGraphData}
+                              treeData={treeData}
+                              rowId={spanId || traceId}
+                              onSelectRow={handleGraphRowSelect}
+                            />
+                          </div>
+                        </div>
+                      </ResizablePanel>
+                    </ResizablePanelGroup>
+                  ) : (
+                    <>
+                      <div className="relative flex-auto overflow-hidden">{treeViewer}</div>
+                      {showAgentGraph && (
+                        <AgentGraphHeader
+                          isCollapsed
+                          onToggleCollapse={() => setIsGraphCollapsed(false)}
+                          onFullscreen={() => setIsGraphFullscreen(true)}
+                          border="top"
+                        />
+                      )}
+                    </>
                   )}
                 </>
               )}
@@ -514,15 +531,10 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
                     search={search}
                     spans={costSpans}
                     isErrorExpanded={showMcpHint ? isErrorOpen : undefined}
-                    onErrorExpandedChange={
-                      showMcpHint ? handleErrorExpandedChange : undefined
-                    }
+                    onErrorExpandedChange={showMcpHint ? handleErrorExpandedChange : undefined}
                     headerSlot={
                       showMcpHint ? (
-                        <McpHintRail
-                          isVisible={isHintVisible}
-                          target={mcpHintTarget}
-                        />
+                        <McpHintRail isVisible={isHintVisible} target={mcpHintTarget} />
                       ) : undefined
                     }
                   />
@@ -536,11 +548,7 @@ const TraceDetailsPanel: React.FunctionComponent<TraceDetailsPanelProps> = ({
             !isAssistantOnMissingTrace && (
               <>
                 <ResizableHandle />
-                <ResizablePanel
-                  id="last-section-viewer"
-                  defaultSize={40}
-                  minSize={30}
-                >
+                <ResizablePanel id="last-section-viewer" defaultSize={40} minSize={30}>
                   {isAnnotating && dataToView && (
                     <AnnotatePanel
                       data={dataToView}
