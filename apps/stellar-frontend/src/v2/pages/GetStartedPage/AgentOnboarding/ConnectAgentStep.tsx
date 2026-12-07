@@ -10,10 +10,7 @@ import { useUserApiKey } from "@/store/AppStore";
 import useSandboxConnectionStatus from "@/api/agent-sandbox/useSandboxConnectionStatus";
 import { RunnerConnectionStatus } from "@/types/agent-sandbox";
 import { OpikEvent } from "@/lib/analytics/tracking";
-import {
-  useAgentOnboarding,
-  AGENT_ONBOARDING_STEPS,
-} from "./AgentOnboardingContext";
+import { useAgentOnboarding, AGENT_ONBOARDING_STEPS } from "./AgentOnboardingContext";
 import {
   OPIK_SKILLS_ONBOARDING_FLOW,
   useOnboardingFlow,
@@ -28,6 +25,7 @@ import ManualIntegrationDetail from "./ManualIntegrationDetail";
 import ShowDemoProjectButton from "./ShowDemoProjectButton";
 import CopyApiKeyButton from "./CopyApiKeyButton";
 import { INTEGRATIONS } from "@/constants/integrations";
+import GatewayQuickstartCard from "@/v2/pages-shared/proxy/GatewayQuickstartCard";
 
 const FIRST_TRACE_TRACKED_KEY = "agent-onboarding-first-trace-tracked";
 
@@ -35,36 +33,29 @@ const ConnectAgentStep: React.FC = () => {
   const { goToStep, agentName } = useAgentOnboarding();
   const InviteDevButton = usePluginsStore((state) => state.InviteDevButton);
   const apiKey = useUserApiKey();
-  const demoDataEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.DEMO_DATA_ENABLED,
-  );
+  const demoDataEnabled = useIsFeatureEnabled(FeatureToggleKeys.DEMO_DATA_ENABLED);
 
   // Variants: "control" = AI-assisted tab shows "Install with AI" (Opik skills prompt); "connect-to-ollie" = AI-assisted tab shows "Connect to Ollie"; "manual" = bypasses this modal entirely and renders the full integrations page (handled in NewQuickstart). Undefined falls back to "connect-to-ollie".
-  const aiAssistedUsesOpikSkills =
-    useOnboardingFlow() === OPIK_SKILLS_ONBOARDING_FLOW;
+  const aiAssistedUsesOpikSkills = useOnboardingFlow() === OPIK_SKILLS_ONBOARDING_FLOW;
   const trackOnboardingEvent = useTrackOnboardingEvent();
   const showOllieTab = !!apiKey && !aiAssistedUsesOpikSkills;
 
-  const [activeTab, setActiveTab] = useState(
-    showOllieTab ? "connect-to-ollie" : "install-with-ai",
-  );
+  const [activeTab, setActiveTab] = useState(showOllieTab ? "connect-to-ollie" : "install-with-ai");
 
   const [manualCategory, setManualCategory] = useState<string | null>(null);
-  const [selectedIntegrationId, setSelectedIntegrationId] = useState<
-    string | null
-  >(null);
+  const [selectedIntegrationId, setSelectedIntegrationId] = useState<string | null>(null);
 
   const [promptSent, setPromptSent] = useState(false);
-  const { projectId, firstTraceId, traceReceived, progress } =
-    useAgentSetupProgress({
-      agentName,
-      promptSent,
-      trackProgress: aiAssistedUsesOpikSkills,
-    });
+  const { projectId, firstTraceId, traceReceived, progress } = useAgentSetupProgress({
+    agentName,
+    promptSent,
+    trackProgress: aiAssistedUsesOpikSkills,
+  });
 
-  const [trackedTraceId, setTrackedTraceId] = useLocalStorageState<
-    string | null
-  >(FIRST_TRACE_TRACKED_KEY, { defaultValue: null });
+  const [trackedTraceId, setTrackedTraceId] = useLocalStorageState<string | null>(
+    FIRST_TRACE_TRACKED_KEY,
+    { defaultValue: null },
+  );
 
   useEffect(() => {
     setActiveTab((current) => {
@@ -86,13 +77,7 @@ const ConnectAgentStep: React.FC = () => {
       });
       setTrackedTraceId(firstTraceId);
     }
-  }, [
-    firstTraceId,
-    trackedTraceId,
-    agentName,
-    setTrackedTraceId,
-    trackOnboardingEvent,
-  ]);
+  }, [firstTraceId, trackedTraceId, agentName, setTrackedTraceId, trackOnboardingEvent]);
 
   const { data: runner } = useSandboxConnectionStatus(
     { projectId: projectId ?? "", runnerType: "connect" },
@@ -161,6 +146,21 @@ const ConnectAgentStep: React.FC = () => {
           />
         ),
       },
+      {
+        value: "gateway-proxy",
+        label: "Gateway Quickstart",
+        content: <GatewayQuickstartCard projectName={agentName || "Default Project"} compact />,
+      },
+      {
+        value: "gateway-proxy",
+        label: "Gateway Quickstart",
+        content: (
+          <GatewayQuickstartCard
+            projectName={agentName || "Default Project"}
+            compact
+          />
+        ),
+      },
     ],
     [
       showOllieTab,
@@ -199,8 +199,7 @@ const ConnectAgentStep: React.FC = () => {
             <div className="flex flex-col gap-1">
               <span className="comet-body-xs-accented">Need some help?</span>
               <span className="comet-body-xs text-muted-slate">
-                Get help from your team or ours. Choose the option that works
-                best for you.
+                Get help from your team or ours. Choose the option that works best for you.
               </span>
             </div>
             <div className="flex gap-2.5">
@@ -214,11 +213,7 @@ const ConnectAgentStep: React.FC = () => {
                   id="onboarding-integration-docs"
                   data-fs-element="OnboardingIntegrationDocs"
                 >
-                  <a
-                    href={selectedIntegration.docsLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a href={selectedIntegration.docsLink} target="_blank" rel="noopener noreferrer">
                     <BookOpen className="mr-1.5 size-3" />
                     Read the docs
                   </a>

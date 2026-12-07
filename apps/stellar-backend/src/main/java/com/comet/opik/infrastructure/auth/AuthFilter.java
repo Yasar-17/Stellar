@@ -28,6 +28,7 @@ public class AuthFilter implements ContainerRequestFilter {
 
     // Compiled once and reused across requests rather than recompiled on every path check.
     private static final Pattern PRIVATE_PATH_PATTERN = Pattern.compile("/v1/private/.*");
+    private static final Pattern PROXY_PATH_PATTERN = Pattern.compile("/v1/proxy(/.*)?");
     private static final Pattern AUTHENTICATED_INTERNAL_PATH_PATTERN = Pattern
             .compile("/v1/internal/(analytics-queries|dashboard-saved-queries)(/.*)?");
     private static final Pattern SESSION_PATH_PATTERN = Pattern.compile("/v1/session/.*");
@@ -77,6 +78,7 @@ public class AuthFilter implements ContainerRequestFilter {
 
     private static boolean requiresAuthentication(String templatePath) {
         return PRIVATE_PATH_PATTERN.matcher(templatePath).matches()
+                || PROXY_PATH_PATTERN.matcher(templatePath).matches()
                 || AUTHENTICATED_INTERNAL_PATH_PATTERN.matcher(templatePath).matches();
     }
 

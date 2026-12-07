@@ -37,6 +37,7 @@ import RecentActivitySection from "./RecentActivitySection";
 import ProjectHomeKpiCard, { SparklinePoint } from "./ProjectHomeKpiCard";
 import ProjectTelemetryChart from "./ProjectTelemetryChart";
 import ProjectInventoryStrip from "./ProjectInventoryStrip";
+import GatewayStatsCard from "@/v2/pages-shared/proxy/GatewayStatsCard";
 
 type TimeframeOption = {
   id: DateRangePreset;
@@ -487,6 +488,7 @@ const ProjectHomePage = () => {
             canViewDatasets={canViewDatasets}
             isLoading={isExpPending || isPromptsPending || isDatasetsPending}
           />
+          <GatewayStatsCard compact />
           <RecentActivitySection />
         </div>
       </div>

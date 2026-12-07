@@ -1,4 +1,5 @@
 import React from "react";
+import GatewayQuickstartCard from "@/v2/pages-shared/proxy/GatewayQuickstartCard";
 
 type IntegrationExplorerComponent = React.FC<{
   source?: string;
@@ -30,15 +31,12 @@ const OnboardingIntegrationsPage: React.FC<OnboardingIntegrationsPageProps> = ({
   return (
     <div className="mx-auto w-full max-w-[1040px] pb-10">
       <div className="mb-3 mt-6 flex items-center justify-between md:mt-10">
-        <h1 className="md:comet-title-xl comet-title-l">
-          Get started with Stellar
-        </h1>
+        <h1 className="md:comet-title-xl comet-title-l">Get started with Stellar</h1>
         {banner}
       </div>
       <p className="comet-body-s mb-10 text-muted-slate">
-        Stellar helps you improve your LLM features by tracking what happens
-        behind the scenes. Integrate Stellar to unlock evaluations, experiments,
-        and debugging.
+        Stellar helps you improve your LLM features by tracking what happens behind the scenes.
+        Integrate Stellar to unlock evaluations, experiments, and debugging.
       </p>
 
       <IntegrationExplorer source={source}>
@@ -55,6 +53,8 @@ const OnboardingIntegrationsPage: React.FC<OnboardingIntegrationsPageProps> = ({
           <IntegrationExplorer.QuickInstall />
           <IntegrationExplorer.TypeScriptSDK />
         </div>
+
+        <GatewayQuickstartCard className="mb-6" />
 
         <IntegrationExplorer.Tabs>
           <IntegrationExplorer.Grid />

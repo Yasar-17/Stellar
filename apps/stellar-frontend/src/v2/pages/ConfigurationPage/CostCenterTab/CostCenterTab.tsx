@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useLocalStorageState from "use-local-storage-state";
 import { JsonParam } from "use-query-params";
 import { ColumnSort, OnChangeFn } from "@tanstack/react-table";
@@ -51,12 +45,10 @@ import PricesTable, {
   DEFAULT_SELECTED_COLUMNS,
   PRICE_COLUMNS,
 } from "./PricesTable";
-import ModelPriceDrawer, {
-  DrawerNavigation,
-  DrawerTarget,
-} from "./ModelPriceDrawer";
+import ModelPriceDrawer, { DrawerNavigation, DrawerTarget } from "./ModelPriceDrawer";
 import BatchUpdateDrawer from "./BatchUpdateDrawer";
 import useBuiltInPrices from "@/api/model-prices/useBuiltInPrices";
+import GatewayStatsCard from "@/v2/pages-shared/proxy/GatewayStatsCard";
 
 const HISTORY_PAGE = { size: 1000 };
 const PAGE_SIZES = [25, 50, 100];
@@ -88,12 +80,7 @@ const CostCenterTab: React.FC = () => {
     [historyPages],
   );
   const history = useMemo(
-    () =>
-      groupLoadedHistory(
-        historyEntries,
-        hasOlderHistory,
-        builtInLookup(builtIns ?? []),
-      ),
+    () => groupLoadedHistory(historyEntries, hasOlderHistory, builtInLookup(builtIns ?? [])),
     [historyEntries, hasOlderHistory, builtIns],
   );
 
@@ -138,15 +125,10 @@ const CostCenterTab: React.FC = () => {
 
   const rememberFocus = useCallback(() => {
     returnFocusTo.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }, []);
 
-  const catalog = useMemo(
-    () => buildCatalog(builtIns ?? [], list?.rows ?? []),
-    [builtIns, list],
-  );
+  const catalog = useMemo(() => buildCatalog(builtIns ?? [], list?.rows ?? []), [builtIns, list]);
   const providerOptions = useMemo(() => providersOf(catalog), [catalog]);
   const pricedModels = useMemo(
     () =>
@@ -235,10 +217,12 @@ const CostCenterTab: React.FC = () => {
 
   // Applied once per browser: after that the remembered filters are the
   // user's own choice, including clearing this default.
-  const [isTypeDefaultApplied, setIsTypeDefaultApplied] =
-    useLocalStorageState<boolean>(TYPE_DEFAULT_APPLIED_KEY, {
+  const [isTypeDefaultApplied, setIsTypeDefaultApplied] = useLocalStorageState<boolean>(
+    TYPE_DEFAULT_APPLIED_KEY,
+    {
       defaultValue: false,
-    });
+    },
+  );
   const hasOrganizationPrices = Boolean(list?.rows.length);
   const hasFilters = chips.filters.length > 0;
   const { applyValue } = chips;
@@ -254,26 +238,22 @@ const CostCenterTab: React.FC = () => {
     setIsTypeDefaultApplied,
   ]);
 
-  const [pinned = [], setPinned] = useLocalStorageState<string[]>(
-    PINNED_STORAGE_KEY,
-    { defaultValue: [] },
-  );
+  const [pinned = [], setPinned] = useLocalStorageState<string[]>(PINNED_STORAGE_KEY, {
+    defaultValue: [],
+  });
   const pinnedSet = useMemo(() => new Set(pinned), [pinned]);
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY,
     { defaultValue: DEFAULT_SELECTED_COLUMNS },
   );
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    { defaultValue: DEFAULT_COLUMNS_ORDER },
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
+  });
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    { defaultValue: {} },
   );
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, { defaultValue: {} });
-  const isPinned = useCallback(
-    (entry: CatalogEntry) => pinnedSet.has(entry.key),
-    [pinnedSet],
-  );
+  const isPinned = useCallback((entry: CatalogEntry) => pinnedSet.has(entry.key), [pinnedSet]);
   const togglePin = useCallback(
     (entry: CatalogEntry) =>
       setPinned((current = []) =>
@@ -284,14 +264,12 @@ const CostCenterTab: React.FC = () => {
     [setPinned],
   );
 
-  const [sorting, setSorting] = useQueryParamAndLocalStorageState<ColumnSort[]>(
-    {
-      localStorageKey: COLUMNS_SORT_KEY,
-      queryKey: "prices_sorting",
-      defaultValue: DEFAULT_SORTING,
-      queryParamConfig: JsonParam,
-    },
-  );
+  const [sorting, setSorting] = useQueryParamAndLocalStorageState<ColumnSort[]>({
+    localStorageKey: COLUMNS_SORT_KEY,
+    queryKey: "prices_sorting",
+    defaultValue: DEFAULT_SORTING,
+    queryParamConfig: JsonParam,
+  });
   const sortDirection = sorting[0]?.desc ? "desc" : "asc";
   const changeSorting: OnChangeFn<ColumnSort[]> = (updater) => {
     setSorting(updater);
@@ -331,8 +309,7 @@ const CostCenterTab: React.FC = () => {
       ? {
           hasPrevious: drawerIndex > 0,
           hasNext: drawerIndex < pageEntries.length - 1,
-          onChange: (shift) =>
-            setDrawerTarget({ entry: pageEntries[drawerIndex + shift] }),
+          onChange: (shift) => setDrawerTarget({ entry: pageEntries[drawerIndex + shift] }),
         }
       : undefined;
   const openDrawer = useCallback(
@@ -343,10 +320,7 @@ const CostCenterTab: React.FC = () => {
     },
     [rememberFocus],
   );
-  const openEntry = useCallback(
-    (entry: CatalogEntry) => openDrawer({ entry }),
-    [openDrawer],
-  );
+  const openEntry = useCallback((entry: CatalogEntry) => openDrawer({ entry }), [openDrawer]);
 
   const { send } = useSaveModelPrices();
   const { toast } = useToast();
@@ -428,10 +402,7 @@ const CostCenterTab: React.FC = () => {
         }
       />
 
-      <ExplainerCallout
-        className="mb-4"
-        {...EXPLAINERS_MAP[EXPLAINER_ID.what_are_model_prices]}
-      />
+      <ExplainerCallout className="mb-4" {...EXPLAINERS_MAP[EXPLAINER_ID.what_are_model_prices]} />
 
       <div className="mb-4 flex flex-wrap items-start gap-1.5">
         <div className="min-w-0 flex-[1_1_510px]">
@@ -490,6 +461,8 @@ const CostCenterTab: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GatewayStatsCard className="mb-4" />
 
       <PricesTable
         entries={pageEntries}
