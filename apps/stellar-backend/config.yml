@@ -2111,7 +2111,7 @@ serviceToggles:
   guardrailsEnabled: ${TOGGLE_GUARDRAILS_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not the backend runs guardrails itself: the checks on opik-inference (POST /v1/private/guardrails/validations) and the guardrail policies API
-  guardrailsValidationsEnabled: ${TOGGLE_GUARDRAILS_VALIDATIONS_ENABLED:-"false"}
+  guardrailsValidationsEnabled: ${TOGGLE_GUARDRAILS_VALIDATIONS_ENABLED:-"true"}
   # Default: false
   # Description: Whether or not workspaces fine-tune their own guardrail models: the guardrail models API, their training runs on opik-inference, and the policy rules and checks that name a model. Needs guardrailsValidationsEnabled
   # TOGGLE_GUARDRAILS_TRAINING_ENABLED, the toggle's first name, is read as a fallback; set the new one

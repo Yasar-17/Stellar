@@ -56,6 +56,8 @@ import RuleTypesCell from "@/v2/pages/GuardrailsPage/RuleTypesCell";
 import GuardrailPoliciesActionsPanel from "@/v2/pages/GuardrailsPage/GuardrailPoliciesActionsPanel";
 import GuardrailPolicyRowActionsCell from "@/v2/pages/GuardrailsPage/GuardrailPolicyRowActionsCell";
 import GuardrailPolicyPanel from "@/v2/pages-shared/guardrails/GuardrailPolicyPanel/GuardrailPolicyPanel";
+import GuardrailSafetyMetricsBar from "@/v2/pages-shared/guardrails/GuardrailSafetyBuilder/GuardrailSafetyMetricsBar";
+import GuardrailSafetyBuilderDrawer from "@/v2/pages-shared/guardrails/GuardrailSafetyBuilder/GuardrailSafetyBuilderDrawer";
 import { usePermissions } from "@/contexts/PermissionsContext";
 
 const DOCS_URL = buildDocsUrl("/guardrails/guardrails");
@@ -104,6 +106,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
 
   const [openCreatePanel, setOpenCreatePanel] = useState(false);
   const [openDuplicatePanel, setOpenDuplicatePanel] = useState(false);
+  const [openSafetyBuilder, setOpenSafetyBuilder] = useState(false);
   const [policyToDuplicate, setPolicyToDuplicate] = useState<GuardrailPolicy>();
 
   // Which policy is open, in the URL: a policy has no route of its own, so this is what a link to
@@ -409,6 +412,9 @@ const GuardrailsPage: React.FunctionComponent = () => {
           </Button>
         )}
       </div>
+      <GuardrailSafetyMetricsBar
+        onOpenBuilder={() => setOpenSafetyBuilder(true)}
+      />
       {isLoadError ? (
         <NoData
           title="Policies could not be loaded"
@@ -516,6 +522,10 @@ const GuardrailsPage: React.FunctionComponent = () => {
           setOpen={handleCloseEditPanel}
         />
       )}
+      <GuardrailSafetyBuilderDrawer
+        open={openSafetyBuilder}
+        onClose={() => setOpenSafetyBuilder(false)}
+      />
     </div>
   );
 };

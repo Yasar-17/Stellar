@@ -2,11 +2,13 @@ from typing import List, Optional, Dict, Any, Literal
 
 import enum
 import re
-import huggingface_hub.utils
 import pydantic
 
 # A name stored under the adapters directory: no separators, and not "." or "..", so it stays inside it.
 MODEL_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+ActionMode = Literal["block", "redact", "log_only"]
 
 
 class ValidationType(str, enum.Enum):
@@ -14,6 +16,8 @@ class ValidationType(str, enum.Enum):
     TOPIC = "TOPIC"
     PROMPT_INJECTION = "PROMPT_INJECTION"
     CUSTOM_CLASSIFIER = "CUSTOM_CLASSIFIER"
+    SECRETS = "SECRETS"
+    JSON_SCHEMA = "JSON_SCHEMA"
 
 
 class ValidationConfig(pydantic.BaseModel):
@@ -54,6 +58,32 @@ class PIIValidationConfig(ValidationConfig):
 class PromptInjectionValidationConfig(ValidationConfig):
     threshold: float = pydantic.Field(
         0.5, description="Injection-probability threshold above which validation fails"
+    )
+
+
+class SecretsValidationConfig(ValidationConfig):
+    threshold: float = pydantic.Field(
+        0.5, description="Confidence score threshold above which secrets trigger"
+    )
+    min_entropy: float = pydantic.Field(
+        3.2, description="Minimum Shannon entropy for generic high-entropy secrets"
+    )
+    detect_jwt: bool = pydantic.Field(
+        True, description="Whether to flag JWT tokens"
+    )
+
+
+class JsonSchemaValidationConfig(ValidationConfig):
+    required_keys: List[str] = pydantic.Field(
+        default_factory=list,
+        description="Keys that must exist on the JSON object response",
+    )
+    property_types: Dict[str, str] = pydantic.Field(
+        default_factory=dict,
+        description="Expected JSON types (string, number, boolean, array, object) per key",
+    )
+    allow_markdown_fence: bool = pydantic.Field(
+        True, description="Allow extracting JSON inside ```json ... ``` fences"
     )
 
 
@@ -98,6 +128,8 @@ class CustomGuardrailTrainingRequest(pydantic.BaseModel):
     @classmethod
     def _hub_repo_id(cls, value: str) -> str:
         # The Hub's own rules, so the base model a request gives comes only from the configured hub.
+        import huggingface_hub.utils
+
         try:
             huggingface_hub.utils.validate_repo_id(value)
         except huggingface_hub.utils.HFValidationError:
@@ -118,6 +150,9 @@ class GuardrailsValidationRequest(pydantic.BaseModel):
     text: str = pydantic.Field(description="The text to validate")
     validations: List[ValidationDescriptor] = pydantic.Field(
         min_items=1, description="List of validations to perform"
+    )
+    action: ActionMode = pydantic.Field(
+        "block", description="Enforcement mode: block, redact, or log_only"
     )
 
 

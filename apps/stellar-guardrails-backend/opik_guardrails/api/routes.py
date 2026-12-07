@@ -64,6 +64,7 @@ def validate_combined() -> tuple[flask.Response, int]:
 
     all_validations_passed = True
     validation_results = []
+    working_text = request_with_validated_text_and_type.text
 
     for validation_descriptor in request_with_validated_text_and_type.validations:
         validated_config = validation_engine.build_validation_config_from_raw_dict(
@@ -72,18 +73,36 @@ def validate_combined() -> tuple[flask.Response, int]:
         )
         validation_result = validation_engine.run_validator(
             validation_type=validation_descriptor.type,
-            text=request_with_validated_text_and_type.text,
+            text=working_text,
             config=validated_config,
         )
 
-        validation_results.append(validation_result.model_dump(serialize_as_any=True))
+        dumped = validation_result.model_dump(serialize_as_any=True)
+        validation_results.append(dumped)
 
         if not validation_result.validation_passed:
             all_validations_passed = False
+            if request_with_validated_text_and_type.action == "redact":
+                details = dumped.get("validation_details") or {}
+                if isinstance(details, dict) and "redacted_text" in details:
+                    working_text = details["redacted_text"]
+                elif isinstance(details, dict) and "detected_entities" in details:
+                    spans = []
+                    for entity_type, items in details["detected_entities"].items():
+                        for item in items:
+                            spans.append((item["start"], item["end"], f"[REDACTED_{entity_type}]"))
+                    for start, end, repl in sorted(spans, key=lambda x: x[0], reverse=True):
+                        working_text = working_text[:start] + repl + working_text[end:]
+
+    action = request_with_validated_text_and_type.action
+    blocked = (not all_validations_passed) and action == "block"
 
     return flask.jsonify(
         {
             "validation_passed": all_validations_passed,
+            "action": action,
+            "blocked": blocked,
+            "redacted_text": working_text if action == "redact" else None,
             "validations": validation_results,
         }
     ), 200

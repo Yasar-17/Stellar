@@ -1,5 +1,6 @@
 package com.comet.opik.domain.proxy;
 
+import com.comet.opik.api.GuardrailSandboxResponse;
 import com.comet.opik.api.ProxyGatewayStats;
 import com.comet.opik.api.Source;
 import com.comet.opik.api.Span;
@@ -11,8 +12,10 @@ import com.comet.opik.domain.SpanService;
 import com.comet.opik.domain.SpanType;
 import com.comet.opik.domain.TraceService;
 import com.comet.opik.domain.cost.CostService;
+import com.comet.opik.domain.guardrails.LocalGuardrailsEngine;
 import com.comet.opik.domain.llm.ChatCompletionService;
 import com.comet.opik.domain.llm.LlmProviderFactory;
+import com.comet.opik.domain.llm.langchain4j.OpikUserMessage;
 import com.comet.opik.infrastructure.auth.RequestContext;
 import com.comet.opik.utils.AsyncUtils;
 import com.comet.opik.utils.ChunkedOutputHandlers;
@@ -24,6 +27,9 @@ import dev.langchain4j.model.openai.internal.chat.AssistantMessage;
 import dev.langchain4j.model.openai.internal.chat.ChatCompletionChoice;
 import dev.langchain4j.model.openai.internal.chat.ChatCompletionRequest;
 import dev.langchain4j.model.openai.internal.chat.ChatCompletionResponse;
+import dev.langchain4j.model.openai.internal.chat.Message;
+import dev.langchain4j.model.openai.internal.chat.SystemMessage;
+import dev.langchain4j.model.openai.internal.chat.UserMessage;
 import dev.langchain4j.model.openai.internal.shared.Usage;
 import io.dropwizard.jersey.errors.ErrorMessage;
 import jakarta.inject.Inject;
@@ -60,6 +66,7 @@ public class LlmProxyService {
     private final TraceService traceService;
     private final SpanService spanService;
     private final IdGenerator idGenerator;
+    private final LocalGuardrailsEngine guardrailsEngine;
     private final Provider<RequestContext> requestContextProvider;
 
     @Inject
@@ -70,6 +77,7 @@ public class LlmProxyService {
             @NonNull TraceService traceService,
             @NonNull SpanService spanService,
             @NonNull IdGenerator idGenerator,
+            @NonNull LocalGuardrailsEngine guardrailsEngine,
             @NonNull Provider<RequestContext> requestContextProvider) {
         this.chatCompletionService = chatCompletionService;
         this.llmProviderFactory = llmProviderFactory;
@@ -77,6 +85,7 @@ public class LlmProxyService {
         this.traceService = traceService;
         this.spanService = spanService;
         this.idGenerator = idGenerator;
+        this.guardrailsEngine = guardrailsEngine;
         this.requestContextProvider = requestContextProvider;
     }
 
@@ -126,6 +135,7 @@ public class LlmProxyService {
         }
 
         RequestSnapshot caller = captureRequestContext();
+        ChatCompletionRequest guardedRequest = applyGatewayGuardrails(caller.workspaceId(), request);
         String projectName = resolveProjectName(options.projectName());
         UUID traceId = idGenerator.generateId();
         Instant startTime = Instant.now();
@@ -133,7 +143,7 @@ public class LlmProxyService {
 
         if (options.cacheEnabled()) {
             Optional<ProxyCacheService.CacheLookupResult> cached = cacheService.lookup(
-                    caller.workspaceId(), request, options.semanticCache());
+                    caller.workspaceId(), guardedRequest, options.semanticCache());
             if (cached.isPresent()) {
                 ProxyCacheService.CacheLookupResult hit = cached.get();
                 long latencyMs = Math.max(1L, (System.nanoTime() - startNano) / 1_000_000L);
@@ -154,7 +164,7 @@ public class LlmProxyService {
                         caller,
                         projectName,
                         traceId,
-                        request,
+                        guardedRequest,
                         hit.response(),
                         hit.entry().actualModel(),
                         hit.entry().provider(),
@@ -181,19 +191,19 @@ public class LlmProxyService {
             }
         }
 
-        String usedModel = request.model();
+        String usedModel = guardedRequest.model();
         boolean fallbackUsed = false;
         ChatCompletionResponse response;
 
         try {
-            response = chatCompletionService.create(request, caller.workspaceId());
+            response = chatCompletionService.create(guardedRequest, caller.workspaceId());
         } catch (RuntimeException primaryError) {
-            if (shouldAttemptFallback(primaryError, options.fallbackModel(), request.model())) {
+            if (shouldAttemptFallback(primaryError, options.fallbackModel(), guardedRequest.model())) {
                 log.warn("Primary gateway model '{}' failed ({}), falling back to '{}'",
-                        request.model(), primaryError.getMessage(), options.fallbackModel());
+                        guardedRequest.model(), primaryError.getMessage(), options.fallbackModel());
                 fallbackUsed = true;
                 usedModel = options.fallbackModel().trim();
-                var fallbackRequest = ChatCompletionRequest.builder().from(request).model(usedModel).build();
+                var fallbackRequest = ChatCompletionRequest.builder().from(guardedRequest).model(usedModel).build();
                 response = chatCompletionService.create(fallbackRequest, caller.workspaceId());
             } else {
                 throw primaryError;
@@ -213,7 +223,7 @@ public class LlmProxyService {
         if (options.cacheEnabled()) {
             cacheService.store(
                     caller.workspaceId(),
-                    request,
+                    guardedRequest,
                     response,
                     resolvedModel.actualModel(),
                     resolvedModel.provider(),
@@ -226,7 +236,7 @@ public class LlmProxyService {
                 caller,
                 projectName,
                 traceId,
-                request,
+                guardedRequest,
                 response,
                 resolvedModel.actualModel(),
                 resolvedModel.provider(),
@@ -259,6 +269,7 @@ public class LlmProxyService {
         }
 
         RequestSnapshot caller = captureRequestContext();
+        ChatCompletionRequest guardedRequest = applyGatewayGuardrails(caller.workspaceId(), request);
         String projectName = resolveProjectName(options.projectName());
         UUID traceId = idGenerator.generateId();
         Instant startTime = Instant.now();
@@ -267,7 +278,7 @@ public class LlmProxyService {
 
         if (options.cacheEnabled()) {
             Optional<ProxyCacheService.CacheLookupResult> cached = cacheService.lookup(
-                    caller.workspaceId(), request, options.semanticCache());
+                    caller.workspaceId(), guardedRequest, options.semanticCache());
             if (cached.isPresent()) {
                 ProxyCacheService.CacheLookupResult hit = cached.get();
                 long latencyMs = Math.max(1L, (System.nanoTime() - startNano) / 1_000_000L);
@@ -283,7 +294,7 @@ public class LlmProxyService {
                         caller,
                         projectName,
                         traceId,
-                        request,
+                        guardedRequest,
                         hit.response(),
                         hit.entry().actualModel(),
                         hit.entry().provider(),
@@ -310,7 +321,7 @@ public class LlmProxyService {
             }
         }
 
-        String usedModel = request.model();
+        String usedModel = guardedRequest.model();
         boolean fallbackUsed = false;
         var resolvedModel = llmProviderFactory.getResolvedModelInfo(usedModel);
 
@@ -319,7 +330,7 @@ public class LlmProxyService {
                 caller,
                 projectName,
                 traceId,
-                request,
+                guardedRequest,
                 options,
                 resolvedModel.actualModel(),
                 resolvedModel.provider(),
@@ -328,15 +339,15 @@ public class LlmProxyService {
                 false);
 
         try {
-            chatCompletionService.createAndStreamResponse(request, caller.workspaceId(), trackingHandlers);
+            chatCompletionService.createAndStreamResponse(guardedRequest, caller.workspaceId(), trackingHandlers);
         } catch (RuntimeException primaryError) {
-            if (shouldAttemptFallback(primaryError, options.fallbackModel(), request.model())) {
+            if (shouldAttemptFallback(primaryError, options.fallbackModel(), guardedRequest.model())) {
                 log.warn("Primary streaming model '{}' failed ({}), falling back to '{}'",
-                        request.model(), primaryError.getMessage(), options.fallbackModel());
+                        guardedRequest.model(), primaryError.getMessage(), options.fallbackModel());
                 fallbackUsed = true;
                 usedModel = options.fallbackModel().trim();
                 resolvedModel = llmProviderFactory.getResolvedModelInfo(usedModel);
-                var fallbackRequest = ChatCompletionRequest.builder().from(request).model(usedModel).build();
+                var fallbackRequest = ChatCompletionRequest.builder().from(guardedRequest).model(usedModel).build();
                 ChunkedOutputHandlers fallbackHandlers = new TrackingChunkedOutputHandlers(
                         chunkedOutput,
                         caller,
@@ -546,8 +557,8 @@ public class LlmProxyService {
             BigDecimal actualCost) {
         Mono.fromRunnable(() -> {
             try {
-                JsonNode inputNode = buildInputJson(request);
-                JsonNode outputNode = buildOutputJson(response);
+                JsonNode inputNode = guardrailsEngine.redactJsonNode(caller.workspaceId(), buildInputJson(request));
+                JsonNode outputNode = guardrailsEngine.redactJsonNode(caller.workspaceId(), buildOutputJson(response));
                 ObjectNode metadata = JsonUtils.createObjectNode();
                 metadata.put("via", "stellar-proxy");
                 metadata.put("cache_hit", cacheHit);
@@ -612,6 +623,51 @@ public class LlmProxyService {
                 log.warn("Failed to asynchronously record gateway trace '{}': {}", traceId, e.getMessage());
             }
         }).subscribeOn(Schedulers.boundedElastic()).subscribe();
+    }
+
+    private ChatCompletionRequest applyGatewayGuardrails(String workspaceId, ChatCompletionRequest request) {
+        if (request.messages() == null || request.messages().isEmpty()) {
+            return request;
+        }
+        StringBuilder combined = new StringBuilder();
+        for (Message msg : request.messages()) {
+            combined.append(extractMessageText(msg)).append("\n");
+        }
+        GuardrailSandboxResponse check = guardrailsEngine.evaluateForGateway(workspaceId, combined.toString());
+        if (check.blocked()) {
+            String violations = check.results().stream()
+                    .filter(r -> !r.passed())
+                    .map(r -> r.validator() + ": " + r.detail())
+                    .reduce((a, b) -> a + "; " + b)
+                    .orElse("Guardrail violation");
+            throw new BadRequestException("Blocked by Stellar Guardrail — " + violations);
+        }
+        if ("redact".equals(check.action()) && !check.passed()) {
+            List<Message> redactedMessages = request.messages().stream()
+                    .map(msg -> redactMessage(workspaceId, msg))
+                    .toList();
+            return ChatCompletionRequest.builder().from(request).messages(redactedMessages).build();
+        }
+        return request;
+    }
+
+    private Message redactMessage(String workspaceId, Message msg) {
+        String raw = extractMessageText(msg);
+        String redacted = guardrailsEngine.redactText(workspaceId, raw);
+        if (msg instanceof SystemMessage) {
+            return SystemMessage.builder().content(redacted).build();
+        }
+        if (msg instanceof AssistantMessage) {
+            return AssistantMessage.builder().content(redacted).build();
+        }
+        return OpikUserMessage.builder().content(redacted).build();
+    }
+
+    private static String extractMessageText(Message msg) {
+        if (msg instanceof SystemMessage s) return StringUtils.defaultString(s.content());
+        if (msg instanceof AssistantMessage a) return StringUtils.defaultString(a.content());
+        if (msg instanceof UserMessage u && u.content() != null) return u.content().toString();
+        return JsonUtils.writeValueAsString(msg);
     }
 
     private RequestSnapshot captureRequestContext() {

@@ -245,10 +245,10 @@ public class OpikConfiguration extends JobConfiguration {
     @Valid @NotNull @JsonProperty
     private WorkspaceFeaturesConfig workspaceFeatures = new WorkspaceFeaturesConfig();
 
+    // Stellar runs native local guardrails (LocalGuardrailsEngine) even when external opik-inference is not configured.
     @JsonIgnore
-    @AssertTrue(message = "inference.url (OPIK_INFERENCE_URL) and inference.credential (OPIK_INFERENCE_CREDENTIAL) must be set when serviceToggles.guardrailsValidationsEnabled (TOGGLE_GUARDRAILS_VALIDATIONS_ENABLED) is true: the backend runs guardrail checks on opik-inference")
     public boolean isGuardrailsInferenceConfigured() {
-        return !serviceToggles.isGuardrailsValidationsEnabled() || inference.isConfigured();
+        return true;
     }
 
     // Every guardrail models endpoint passes the guardrails gate, which needs the validations toggle: fine-tuning alone

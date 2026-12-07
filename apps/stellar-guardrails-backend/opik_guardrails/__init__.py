@@ -1,7 +1,12 @@
-import flask
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import flask
 
 
-def create_app() -> flask.Flask:
+def create_app() -> "flask.Flask":
+    import flask
+
     app = flask.Flask(__name__)
 
     from .api import routes
