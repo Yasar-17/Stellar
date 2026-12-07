@@ -19,10 +19,7 @@ import ShareDashboardButton from "@/v2/pages-shared/dashboards/ShareDashboardBut
 import useQueryParamAndLocalStorageState from "@/hooks/useQueryParamAndLocalStorageState";
 import { useDashboardLifecycle } from "@/v2/pages-shared/dashboards/hooks/useDashboardLifecycle";
 import { DASHBOARD_SCOPE } from "@/types/dashboard";
-import {
-  useDashboardStore,
-  selectSetRuntimeConfig,
-} from "@/store/DashboardStore";
+import { useDashboardStore, selectSetRuntimeConfig } from "@/store/DashboardStore";
 import PageBodyScrollContainer from "@/v2/layout/PageBodyScrollContainer/PageBodyScrollContainer";
 import PageBodyStickyContainer from "@/shared/PageBodyStickyContainer/PageBodyStickyContainer";
 import {
@@ -31,6 +28,7 @@ import {
   DEPRECATED_PROJECT_PERFORMANCE_ID,
 } from "@/lib/dashboard/templates";
 import { Separator } from "@/ui/separator";
+import { cn } from "@/lib/utils";
 import { useActiveWorkspaceName } from "@/store/AppStore";
 import { useActiveProjectId } from "@/store/AppStore";
 import { usePermissions } from "@/contexts/PermissionsContext";
@@ -46,9 +44,10 @@ type ProjectDashboardsContentProps = {
   dateRangeConfig: ProjectDateRangeConfig;
 };
 
-const ProjectDashboardsContent: React.FunctionComponent<
-  ProjectDashboardsContentProps
-> = ({ projectId, dateRangeConfig }) => {
+const ProjectDashboardsContent: React.FunctionComponent<ProjectDashboardsContentProps> = ({
+  projectId,
+  dateRangeConfig,
+}) => {
   const workspaceName = useActiveWorkspaceName();
 
   const {
@@ -119,13 +118,7 @@ const ProjectDashboardsContent: React.FunctionComponent<
     return () => {
       setRuntimeConfig({});
     };
-  }, [
-    projectId,
-    dateRangeValue,
-    dashboard?.type,
-    dashboard?.id,
-    setRuntimeConfig,
-  ]);
+  }, [projectId, dateRangeValue, dashboard?.type, dashboard?.id, setRuntimeConfig]);
 
   const handleDashboardCreated = useCallback(
     (newDashboardId: string) => {
@@ -143,10 +136,7 @@ const ProjectDashboardsContent: React.FunctionComponent<
     [setDashboardId],
   );
 
-  const handleRenameRequestHandled = useCallback(
-    () => setRenameRequestId(null),
-    [],
-  );
+  const handleRenameRequestHandled = useCallback(() => setRenameRequestId(null), []);
 
   useCustomizeTemplate({
     projectId,
@@ -199,6 +189,34 @@ const ProjectDashboardsContent: React.FunctionComponent<
           <ShareDashboardButton />
         </div>
       </PageBodyStickyContainer>
+
+      <div className="px-6 pb-2 pt-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Presets
+          </span>
+          {PROJECT_TEMPLATE_LIST.map((preset) => {
+            const PresetIcon = preset.icon;
+            const isActive = dashboardId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setDashboardId(preset.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-studio active:scale-[0.98]",
+                  isActive
+                    ? "border-primary/40 bg-primary/10 text-primary shadow-sm"
+                    : "border-border bg-surface-1 text-muted-foreground hover:border-primary/30 hover:bg-surface-2 hover:text-foreground",
+                )}
+              >
+                <PresetIcon className={cn("size-3.5", preset.iconColor)} />
+                <span>{preset.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="px-6 pb-4 pt-1">
         {isPending && <Loader />}

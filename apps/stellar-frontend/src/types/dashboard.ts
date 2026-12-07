@@ -60,6 +60,9 @@ export enum WIDGET_CATEGORY {
 
 export enum TEMPLATE_TYPE {
   PROJECT_OVERVIEW = "project-overview",
+  RAG_QUALITY = "rag-quality",
+  AGENT_RELIABILITY = "agent-reliability",
+  LLM_FINOPS = "llm-finops",
   EXPERIMENT_COMPARISON = "experiment-comparison",
 }
 

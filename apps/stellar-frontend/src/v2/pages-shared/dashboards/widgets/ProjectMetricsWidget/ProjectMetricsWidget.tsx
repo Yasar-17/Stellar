@@ -1,25 +1,15 @@
 import React, { memo, useMemo, useCallback } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@/ui/button";
+import TooltipWrapper from "@/shared/TooltipWrapper/TooltipWrapper";
 import { useShallow } from "zustand/react/shallow";
 
 import DashboardWidget from "@/shared/Dashboard/DashboardWidget/DashboardWidget";
-import {
-  INTERVAL_TYPE,
-  METRIC_NAME_TYPE,
-} from "@/api/projects/useProjectMetric";
-import {
-  isWorkspaceMetric,
-  resolveProjectSelection,
-} from "@/lib/dashboard/workspaceMetrics";
-import {
-  useDashboardStore,
-  selectRuntimeConfig,
-  selectReadOnly,
-} from "@/store/DashboardStore";
-import {
-  DashboardWidgetComponentProps,
-  BreakdownConfig,
-} from "@/types/dashboard";
+import { INTERVAL_TYPE, METRIC_NAME_TYPE } from "@/api/projects/useProjectMetric";
+import { isWorkspaceMetric, resolveProjectSelection } from "@/lib/dashboard/workspaceMetrics";
+import { useDashboardStore, selectRuntimeConfig, selectReadOnly } from "@/store/DashboardStore";
+import { DashboardWidgetComponentProps, BreakdownConfig } from "@/types/dashboard";
 import { Filter } from "@/types/filters";
 import { isFilterValid, createFilter } from "@/lib/filters";
 import { isCostMetricType } from "./helpers";
@@ -49,9 +39,11 @@ import {
   getCompatibleBreakdownFields,
 } from "./breakdown";
 
-const ProjectMetricsWidget: React.FunctionComponent<
-  DashboardWidgetComponentProps
-> = ({ sectionId, widgetId, preview = false }) => {
+const ProjectMetricsWidget: React.FunctionComponent<DashboardWidgetComponentProps> = ({
+  sectionId,
+  widgetId,
+  preview = false,
+}) => {
   const navigate = useNavigate();
   const workspaceName = useAppStore((state) => state.activeWorkspaceName);
 
@@ -77,9 +69,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
   );
 
   const readOnly = useDashboardStore(selectReadOnly);
-  const onAddEditWidgetCallback = useDashboardStore(
-    (state) => state.onAddEditWidgetCallback,
-  );
+  const onAddEditWidgetCallback = useDashboardStore((state) => state.onAddEditWidgetCallback);
 
   const handleEdit = useCallback(() => {
     if (sectionId && widgetId) {
@@ -99,12 +89,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
         projectIds: widgetProjectIds,
         allProjects: widgetAllProjects,
       }),
-    [
-      widgetProjectId,
-      widgetProjectIds,
-      widgetAllProjects,
-      runtimeContext.projectId,
-    ],
+    [widgetProjectId, widgetProjectIds, widgetAllProjects, runtimeContext.projectId],
   );
 
   const { interval, intervalStart, intervalEnd } = useMemo(
@@ -130,9 +115,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
     metricName === METRIC_NAME_TYPE.SPAN_TOKEN_USAGE;
 
   const feedbackScores = widget?.config?.feedbackScores as string[] | undefined;
-  const durationMetrics = widget?.config?.durationMetrics as
-    | string[]
-    | undefined;
+  const durationMetrics = widget?.config?.durationMetrics as string[] | undefined;
   const usageMetrics = widget?.config?.usageMetrics as string[] | undefined;
   const breakdown = widget?.config?.breakdown as BreakdownConfig | undefined;
 
@@ -144,8 +127,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
 
   // Check if this is a token usage metric
   const isTokenUsageMetric =
-    metricName === METRIC_NAME_TYPE.TOKEN_USAGE ||
-    metricName === METRIC_NAME_TYPE.SPAN_TOKEN_USAGE;
+    metricName === METRIC_NAME_TYPE.TOKEN_USAGE || metricName === METRIC_NAME_TYPE.SPAN_TOKEN_USAGE;
 
   // Only pass breakdown if it's enabled (field is not NONE)
   // Also skip if METADATA is selected but no metadataKey is provided
@@ -165,11 +147,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
     }
 
     // For feedback score metrics, include the selected metric name as subMetric
-    if (
-      isFeedbackScoreMetric &&
-      feedbackScores &&
-      feedbackScores.length === 1
-    ) {
+    if (isFeedbackScoreMetric && feedbackScores && feedbackScores.length === 1) {
       return {
         ...breakdown,
         subMetric: feedbackScores[0],
@@ -295,8 +273,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
       }[entityType];
 
       const { logsType, filtersKey, tooltip: tooltipText } = entityConfig;
-      const widgetFilters =
-        entityConfig.widgetFilters?.filter(isFilterValid) ?? [];
+      const widgetFilters = entityConfig.widgetFilters?.filter(isFilterValid) ?? [];
 
       const drilldownFilter = buildBreakdownDrilldownFilter(
         effectiveBreakdown.field,
@@ -338,6 +315,54 @@ const ProjectMetricsWidget: React.FunctionComponent<
     ],
   );
 
+  const directDrilldownProps = useMemo(() => {
+    if (!projectId || !metricName || isWorkspaceMode) return null;
+
+    const spanFilters = widget?.config?.spanFilters as Filter[] | undefined;
+    const threadFilters = widget?.config?.threadFilters as Filter[] | undefined;
+    const traceFilters = widget?.config?.traceFilters as Filter[] | undefined;
+
+    const entityType = getMetricEntityType(metricName);
+    const entityMap = {
+      span: {
+        logsType: LOGS_TYPE.spans,
+        filtersKey: "spans_filters",
+        widgetFilters: spanFilters?.filter(isFilterValid) ?? [],
+      },
+      thread: {
+        logsType: LOGS_TYPE.threads,
+        filtersKey: "threads_filters",
+        widgetFilters: threadFilters?.filter(isFilterValid) ?? [],
+      },
+      trace: {
+        logsType: LOGS_TYPE.traces,
+        filtersKey: "traces_filters",
+        widgetFilters: traceFilters?.filter(isFilterValid) ?? [],
+      },
+    }[entityType];
+
+    return {
+      to: "/$workspaceName/projects/$projectId/logs" as const,
+      params: { workspaceName, projectId },
+      search: {
+        logsType: entityMap.logsType,
+        ...(entityMap.widgetFilters.length > 0 && {
+          [entityMap.filtersKey]: entityMap.widgetFilters,
+        }),
+        time_range: runtimeContext.dateRange,
+      },
+    };
+  }, [
+    projectId,
+    metricName,
+    isWorkspaceMode,
+    widget?.config?.spanFilters,
+    widget?.config?.threadFilters,
+    widget?.config?.traceFilters,
+    workspaceName,
+    runtimeContext.dateRange,
+  ]);
+
   if (!widget) {
     return null;
   }
@@ -346,9 +371,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
 
   const effectiveInterval = isAggregateTotal ? INTERVAL_TYPE.TOTAL : interval;
 
-  const getCustomEmptyState = (
-    metric: METRIC_NAME_TYPE,
-  ): React.ReactNode | undefined => {
+  const getCustomEmptyState = (metric: METRIC_NAME_TYPE): React.ReactNode | undefined => {
     if (metric === METRIC_NAME_TYPE.FEEDBACK_SCORES) {
       return (
         <DashboardWidget.EmptyState
@@ -377,10 +400,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
         />
       );
     }
-    if (
-      metric === METRIC_NAME_TYPE.THREAD_COUNT ||
-      metric === METRIC_NAME_TYPE.THREAD_DURATION
-    ) {
+    if (metric === METRIC_NAME_TYPE.THREAD_COUNT || metric === METRIC_NAME_TYPE.THREAD_DURATION) {
       return (
         <DashboardWidget.EmptyState
           title="Monitor conversations end-to-end"
@@ -399,16 +419,12 @@ const ProjectMetricsWidget: React.FunctionComponent<
 
   const editAction =
     !preview && !readOnly ? (
-      <DashboardWidget.EmptyState.EditAction
-        label="Configure widget"
-        onClick={handleEdit}
-      />
+      <DashboardWidget.EmptyState.EditAction label="Configure widget" onClick={handleEdit} />
     ) : undefined;
 
   const renderChartContent = () => {
     const chartType =
-      (widget.config?.chartType as CHART_TYPE.line | CHART_TYPE.bar) ||
-      CHART_TYPE.line;
+      (widget.config?.chartType as CHART_TYPE.line | CHART_TYPE.bar) || CHART_TYPE.line;
     const traceFilters = widget.config?.traceFilters as Filter[] | undefined;
     const threadFilters = widget.config?.threadFilters as Filter[] | undefined;
     const spanFilters = widget.config?.spanFilters as Filter[] | undefined;
@@ -449,19 +465,12 @@ const ProjectMetricsWidget: React.FunctionComponent<
     const validSpanFilters = spanFilters?.filter(isFilterValid);
 
     const intervalType = effectiveInterval as INTERVAL_TYPE;
-    const description = effectiveInterval
-      ? INTERVAL_DESCRIPTIONS.TOTALS[intervalType] || ""
-      : "";
+    const description = effectiveInterval ? INTERVAL_DESCRIPTIONS.TOTALS[intervalType] || "" : "";
 
-    const customEmptyState = metricName
-      ? getCustomEmptyState(metricName)
-      : undefined;
+    const customEmptyState = metricName ? getCustomEmptyState(metricName) : undefined;
 
     return (
-      <div
-        className="h-full"
-        style={{ "--chart-height": "100%" } as React.CSSProperties}
-      >
+      <div className="h-full" style={{ "--chart-height": "100%" } as React.CSSProperties}>
         <MetricContainerChart
           chartId={`${widgetId}_chart`}
           key={`${widgetId}_chart`}
@@ -510,9 +519,7 @@ const ProjectMetricsWidget: React.FunctionComponent<
   const tagCostInfo =
     isCostMetric &&
     effectiveBreakdown?.field === BREAKDOWN_FIELD.TAGS &&
-    getCompatibleBreakdownFields(metricType ?? "").includes(
-      BREAKDOWN_FIELD.TAGS,
-    )
+    getCompatibleBreakdownFields(metricType ?? "").includes(BREAKDOWN_FIELD.TAGS)
       ? TAG_COST_BREAKDOWN_DESCRIPTION
       : undefined;
 
@@ -526,6 +533,23 @@ const ProjectMetricsWidget: React.FunctionComponent<
           title={widget.title || widget.generatedTitle || ""}
           subtitle={widget.subtitle}
           readOnly={readOnly}
+          meta={
+            directDrilldownProps ? (
+              <TooltipWrapper content="Inspect matching logs">
+                <Button
+                  asChild
+                  variant="minimal"
+                  size="2xs"
+                  className="gap-0.5 text-[11px] text-muted-foreground hover:text-primary"
+                >
+                  <Link {...directDrilldownProps}>
+                    Logs
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </Button>
+              </TooltipWrapper>
+            ) : undefined
+          }
           actions={
             <DashboardWidget.ActionsMenu
               sectionId={sectionId!}

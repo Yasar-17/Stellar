@@ -2,17 +2,8 @@ import React from "react";
 import * as RechartsPrimitive from "recharts";
 import isUndefined from "lodash/isUndefined";
 import { getPayloadConfigFromPayload, useChart } from "@/ui/chart";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipPortal,
-  TooltipTrigger,
-} from "@/ui/tooltip";
-import {
-  NameType,
-  Payload,
-  ValueType,
-} from "recharts/types/component/DefaultTooltipContent";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/ui/tooltip";
+import { NameType, Payload, ValueType } from "recharts/types/component/DefaultTooltipContent";
 import isFunction from "lodash/isFunction";
 
 export type ChartTooltipRenderHeaderArguments = {
@@ -24,24 +15,14 @@ export type ChartTooltipRenderValueArguments = {
 };
 
 type ChartTooltipContentProps = {
-  renderHeader?: ({
-    payload,
-  }: ChartTooltipRenderHeaderArguments) => React.ReactNode;
+  renderHeader?: ({ payload }: ChartTooltipRenderHeaderArguments) => React.ReactNode;
 
-  renderValue?: ({
-    value,
-  }: ChartTooltipRenderValueArguments) => React.ReactNode;
+  renderValue?: ({ value }: ChartTooltipRenderValueArguments) => React.ReactNode;
 } & React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
   React.ComponentProps<"div">;
 
-const ChartTooltipContent = React.forwardRef<
-  HTMLDivElement,
-  ChartTooltipContentProps
->(
-  (
-    { active, payload, color, renderHeader, renderValue: parentRenderValue },
-    ref,
-  ) => {
+const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(
+  ({ active, payload, color, renderHeader, renderValue: parentRenderValue }, ref) => {
     const { config } = useChart();
 
     if (!active || !payload?.length) {
@@ -62,7 +43,7 @@ const ChartTooltipContent = React.forwardRef<
           <div className="size-0.5 bg-transparent"></div>
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent className="min-w-32 max-w-72 px-1 py-1.5 will-change-transform">
+          <TooltipContent className="studio-glass min-w-32 max-w-72 rounded-lg border-border/80 px-1.5 py-1.5 will-change-transform">
             <div ref={ref} className="grid items-start gap-1.5">
               {isFunction(renderHeader) && (
                 <div className="mb-1 max-w-full overflow-hidden border-b px-2 pt-0.5">
@@ -74,19 +55,11 @@ const ChartTooltipContent = React.forwardRef<
                 {payload.map((item, idx) => {
                   const configKey = `${item.name || item.dataKey || "value"}`;
                   const key = `${configKey}${idx}`;
-                  const itemConfig = getPayloadConfigFromPayload(
-                    config,
-                    item,
-                    configKey,
-                  );
-                  const indicatorColor =
-                    color || item.payload.fill || item.color;
+                  const itemConfig = getPayloadConfigFromPayload(config, item, configKey);
+                  const indicatorColor = color || item.payload.fill || item.color;
 
                   return (
-                    <div
-                      key={key}
-                      className="flex h-6 w-full flex-wrap items-center gap-1.5 px-2"
-                    >
+                    <div key={key} className="flex h-6 w-full flex-wrap items-center gap-1.5 px-2">
                       <div
                         className="size-2 shrink-0 rounded-full border-[--color-border] bg-[--color-bg]"
                         style={
@@ -103,7 +76,7 @@ const ChartTooltipContent = React.forwardRef<
                           </span>
                         </div>
                         {!isUndefined(item.value) && (
-                          <span className="comet-body-xs">
+                          <span className="comet-body-xs font-medium tabular-nums">
                             {renderValue(item.value)}
                           </span>
                         )}
