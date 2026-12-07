@@ -5,7 +5,9 @@ import useLocalStorageState from "use-local-storage-state";
 
 import useAppStore, { useActiveProjectId } from "@/store/AppStore";
 import {
+  HydratedTraceSource,
   usePromptMap,
+  useSetHydratedTraceSource,
   useSetPromptMap,
   useSetDatasetType,
   useSetExperimentName,
@@ -53,6 +55,7 @@ interface LoadPlaygroundOptions {
   preferredModel?: PROVIDER_MODEL_TYPE;
   // Checked first for preferredModel, which more than one provider can offer.
   preferredProvider?: COMPOSED_PROVIDER_TYPE;
+  traceSource?: HydratedTraceSource | null;
 }
 
 function useLoadPlayground() {
@@ -67,6 +70,7 @@ function useLoadPlayground() {
   const lastActiveProjectId = useLastActiveProjectId();
   const setLastActiveProjectId = useSetLastActiveProjectId();
   const resetPlaygroundSession = useResetPlaygroundSession();
+  const setHydratedTraceSource = useSetHydratedTraceSource();
 
   const [lastPickedModel] = useLastPickedModel({
     key: PLAYGROUND_LAST_PICKED_MODEL,
@@ -78,10 +82,9 @@ function useLoadPlayground() {
     isPending: isPendingModels,
   } = useLLMProviderModelsData();
 
-  const { data: providerKeysData, isPending: isPendingProviderKeys } =
-    useProviderKeys({
-      workspaceName,
-    });
+  const { data: providerKeysData, isPending: isPendingProviderKeys } = useProviderKeys({
+    workspaceName,
+  });
 
   const [, setDatasetVersionKey] = useLocalStorageState<string | null>(
     PLAYGROUND_SELECTED_DATASET_VERSION_KEY,
@@ -132,13 +135,9 @@ function useLoadPlayground() {
         setupProviders: providerKeys,
         lastPickedModel:
           preferredModel && preferredModelProvider
-            ? getRoutableProviderModelValue(
-                preferredModelProvider,
-                preferredModel,
-              )
+            ? getRoutableProviderModelValue(preferredModelProvider, preferredModel)
             : lastPickedModel,
-        providerResolver: (model) =>
-          calculateModelProvider(model, preferredModelProvider),
+        providerResolver: (model) => calculateModelProvider(model, preferredModelProvider),
         modelResolver: (model, setupProviders) =>
           calculateDefaultModel(model, setupProviders, preferredModelProvider),
         isDropdownModel,
@@ -196,13 +195,7 @@ function useLoadPlayground() {
 
       return newPrompt;
     },
-    [
-      calculateDefaultModel,
-      calculateModelProvider,
-      isDropdownModel,
-      lastPickedModel,
-      providerKeys,
-    ],
+    [calculateDefaultModel, calculateModelProvider, isDropdownModel, lastPickedModel, providerKeys],
   );
 
   const loadPlayground = useCallback(
@@ -267,6 +260,8 @@ function useLoadPlayground() {
       setDatasetType(datasetType ?? null);
       setExperimentName(null);
 
+      setHydratedTraceSource(options.traceSource ?? null);
+
       navigate({
         to: "/$workspaceName/projects/$projectId/playground",
         params: {
@@ -285,6 +280,7 @@ function useLoadPlayground() {
       lastActiveProjectId,
       setLastActiveProjectId,
       resetPlaygroundSession,
+      setHydratedTraceSource,
       workspaceName,
       activeProjectId,
     ],

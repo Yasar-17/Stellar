@@ -16,9 +16,7 @@ interface AnnotationViewProps {
   header: React.ReactNode;
 }
 
-const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({
-  header,
-}) => {
+const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({ header }) => {
   const {
     annotationQueue,
     itemStates,
@@ -28,9 +26,7 @@ const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({
     setCurrentView,
   } = useSMEFlow();
 
-  const allDone = Object.values(itemStates).every(
-    (s) => s !== ITEM_STATE.DEFAULT,
-  );
+  const allDone = Object.values(itemStates).every((s) => s !== ITEM_STATE.DEFAULT);
 
   const isNextDisabled = !nextDefaultItem;
 
@@ -41,13 +37,7 @@ const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({
     } else if (!isNextDisabled) {
       handleNextDefault();
     }
-  }, [
-    allDone,
-    isNextDisabled,
-    flushPendingChanges,
-    handleNextDefault,
-    setCurrentView,
-  ]);
+  }, [allDone, isNextDisabled, flushPendingChanges, handleNextDefault, setCurrentView]);
 
   useHotkeys(
     SME_HOTKEYS[SME_ACTION.NEXT_DEFAULT].key,
@@ -63,32 +53,20 @@ const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({
 
   return (
     <div className="-mx-6 flex h-full flex-col overflow-hidden bg-soft-background px-16 pb-4 pt-8">
-      <div className="flex shrink-0 items-center justify-between pb-4">
-        {header}
-      </div>
+      <div className="flex shrink-0 items-center justify-between pb-4">{header}</div>
       <div className="mb-4 min-h-0 flex-1 overflow-hidden rounded-md border border-border bg-background">
         <div className="flex h-full flex-row">
           <ItemsSidebar />
           <div className="flex flex-1 flex-row overflow-hidden">
             <div className="flex flex-[2] flex-col overflow-hidden border-r border-border">
-              {isThread ? (
-                <ThreadDataViewer.Header />
-              ) : (
-                <TraceDataViewer.Header />
-              )}
+              {isThread ? <ThreadDataViewer.Header /> : <TraceDataViewer.Header />}
               <div className="flex-1 overflow-y-auto p-3">
-                {isThread ? (
-                  <ThreadDataViewer.Content />
-                ) : (
-                  <TraceDataViewer.Content />
-                )}
+                {isThread ? <ThreadDataViewer.Content /> : <TraceDataViewer.Content />}
               </div>
             </div>
             <div className="flex flex-[1] flex-col overflow-hidden">
               <div className="flex h-10 shrink-0 items-center border-b border-border bg-soft-background px-3">
-                <span className="comet-body-xs-accented text-foreground">
-                  Annotate
-                </span>
+                <span className="comet-body-xs-accented text-foreground">Annotate</span>
               </div>
               <div className="flex-1 overflow-y-auto px-3 py-2">
                 <CommentAndScoreViewer />
@@ -97,8 +75,19 @@ const AnnotationView: React.FunctionComponent<AnnotationViewProps> = ({
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 justify-between gap-2 border-t border-border pt-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <ReturnToAnnotationQueueButton />
+        <div
+          className="hidden flex-wrap items-center gap-3 text-[11px] text-muted-slate md:flex"
+          aria-label="Keyboard shortcuts"
+        >
+          {Object.entries(SME_HOTKEYS).map(([action, shortcut]) => (
+            <span key={action} className="inline-flex items-center gap-1.5">
+              <HotkeyDisplay hotkey={shortcut.display} variant="outline" size="xs" />
+              <span>{shortcut.description}</span>
+            </span>
+          ))}
+        </div>
         {allDone ? (
           <Button onClick={handleNext}>
             Finish annotating

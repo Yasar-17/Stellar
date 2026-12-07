@@ -1,5 +1,5 @@
 import React from "react";
-import { Clock, Coins } from "lucide-react";
+import { Activity, Clock, Coins, Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import PlaygroundOutputLoader from "@/v2/pages/PlaygroundPage/PlaygroundOutputs/PlaygroundOutputLoader/PlaygroundOutputLoader";
@@ -39,10 +39,7 @@ const PlaygroundPromptOutput = ({
   const stale = output?.stale ?? false;
   const usage = output?.usage;
 
-  const { ProviderIcon, modelLabel } = usePromptModelDisplay(
-    usage?.provider,
-    usage?.model,
-  );
+  const { ProviderIcon, modelLabel } = usePromptModelDisplay(usage?.provider, usage?.model);
 
   const hasOutput = value !== null || Boolean(error) || isLoading;
 
@@ -52,20 +49,13 @@ const PlaygroundPromptOutput = ({
     }
 
     if (error) {
-      return (
-        <PlaygroundOutputError message={error} hint={errorHint} stale={stale} />
-      );
+      return <PlaygroundOutputError message={error} hint={errorHint} stale={stale} />;
     }
 
-    return (
-      <MarkdownPreview className={cn(stale && "opacity-50")}>
-        {value}
-      </MarkdownPreview>
-    );
+    return <MarkdownPreview className={cn(stale && "opacity-50")}>{value}</MarkdownPreview>;
   };
 
-  const promptColor =
-    PLAYGROUND_PROMPT_COLORS[promptIndex % PLAYGROUND_PROMPT_COLORS.length];
+  const promptColor = PLAYGROUND_PROMPT_COLORS[promptIndex % PLAYGROUND_PROMPT_COLORS.length];
   const letter = getAlphabetLetter(promptIndex);
 
   return (
@@ -80,10 +70,13 @@ const PlaygroundPromptOutput = ({
       )}
       {hasOutput ? (
         <div className="flex-1 bg-background p-4">
-          <div className="mb-3 flex items-center gap-5">
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border/70 bg-muted/25 px-3 py-2">
             <span className="flex items-center gap-2">
               <span
-                className="inline-block size-3 rounded-sm"
+                className={cn(
+                  "inline-block size-3 rounded-sm transition-transform",
+                  isLoading && "animate-pulse scale-110",
+                )}
                 style={{ backgroundColor: promptColor.bg }}
               />
               <span
@@ -93,36 +86,62 @@ const PlaygroundPromptOutput = ({
               >
                 Output {letter}
               </span>
+              {isLoading && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                  <span className="size-1.5 animate-ping rounded-full bg-primary" />
+                  Streaming
+                </span>
+              )}
             </span>
             {modelLabel && ProviderIcon && (
-              <span className="flex items-center gap-1 text-muted-gray">
+              <span className="flex items-center gap-1 rounded-md border border-border/60 bg-background/80 px-2 py-0.5 text-muted-gray">
                 <ProviderIcon className="size-3.5 shrink-0" />
                 <span className="comet-body-xs">{modelLabel}</span>
+              </span>
+            )}
+            {usage?.ttftMs != null && (
+              <span
+                className="flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400"
+                title="Time to First Token"
+              >
+                <Zap className="size-3 shrink-0" />
+                <span className="comet-body-xs font-medium tabular-nums">
+                  TTFT {usage.ttftMs}ms
+                </span>
               </span>
             )}
             {usage?.duration != null && (
               <span className="flex items-center gap-1 text-muted-gray">
                 <Clock className="size-3.5 shrink-0" />
-                <span className="comet-body-xs">
-                  {usage.duration.toFixed(1)}s
-                </span>
+                <span className="comet-body-xs tabular-nums">{usage.duration.toFixed(2)}s</span>
+              </span>
+            )}
+            {usage?.tokensPerSec != null && !isLoading && (
+              <span
+                className="flex items-center gap-1 text-muted-gray"
+                title="Output decode throughput"
+              >
+                <Activity className="size-3.5 shrink-0" />
+                <span className="comet-body-xs tabular-nums">{usage.tokensPerSec} tok/s</span>
               </span>
             )}
             {usage?.totalTokens != null && (
-              <span className="flex items-center gap-1 text-muted-gray">
+              <span
+                className="flex items-center gap-1 text-muted-gray"
+                title={
+                  usage.promptTokens != null && usage.completionTokens != null
+                    ? `${usage.promptTokens} prompt + ${usage.completionTokens} completion tokens`
+                    : "Total tokens"
+                }
+              >
                 <Coins className="size-3.5 shrink-0" />
-                <span className="comet-body-xs">
-                  {usage.totalTokens} tokens
+                <span className="comet-body-xs tabular-nums">
+                  {usage.totalTokens.toLocaleString()} tokens
                 </span>
               </span>
             )}
           </div>
-          {stale && (
-            <PlaygroundStaleOutputNote
-              changes={output?.staleChanges}
-              className="mb-3"
-            />
-          )}
+          {stale && <PlaygroundStaleOutputNote changes={output?.staleChanges} className="mb-3" />}
           <div className="comet-body-s">{renderContent()}</div>
         </div>
       ) : (

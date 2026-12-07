@@ -5,11 +5,7 @@ import mapValues from "lodash/mapValues";
 import union from "lodash/union";
 import isEqual from "fast-deep-equal";
 
-import {
-  LogExperiment,
-  PlaygroundPromptType,
-  PlaygroundRunInputChange,
-} from "@/types/playground";
+import { LogExperiment, PlaygroundPromptType, PlaygroundRunInputChange } from "@/types/playground";
 import { LLMMessage } from "@/types/llm";
 import { restoreMissingConfigKeys, RunFailureHint } from "@/lib/playground";
 import { buildExperimentName } from "@/lib/experiments";
@@ -18,6 +14,18 @@ import { Filters } from "@/types/filters";
 import { DATASET_TYPE } from "@/types/datasets";
 import isEmpty from "lodash/isEmpty";
 import isUndefined from "lodash/isUndefined";
+
+export interface HydratedTraceSource {
+  spanId?: string;
+  traceId?: string;
+  spanName?: string;
+  model?: string;
+  provider?: string;
+  originalOutput?: string | null;
+  durationMs?: number;
+  totalCost?: number;
+  hydratedAt: number;
+}
 
 interface PlaygroundOutput {
   isLoading: boolean;
@@ -30,6 +38,10 @@ interface PlaygroundOutput {
   usage?: {
     duration?: number;
     totalTokens?: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    ttftMs?: number;
+    tokensPerSec?: number;
     model?: string;
     provider?: string;
   };
@@ -84,19 +96,11 @@ const getRunInputChanges = (
 ): PlaygroundRunInputChange[] => {
   const changes: PlaygroundRunInputChange[] = [];
 
-  if (
-    !isEqual(
-      toRunMessages(prompt.messages),
-      toRunMessages(updatedPrompt.messages),
-    )
-  ) {
+  if (!isEqual(toRunMessages(prompt.messages), toRunMessages(updatedPrompt.messages))) {
     changes.push("prompt");
   }
 
-  if (
-    prompt.model !== updatedPrompt.model ||
-    prompt.provider !== updatedPrompt.provider
-  ) {
+  if (prompt.model !== updatedPrompt.model || prompt.provider !== updatedPrompt.provider) {
     changes.push("model");
   } else if (!isEqual(prompt.configs, updatedPrompt.configs)) {
     // Not counted on a model switch: it swaps in the new model's default
@@ -111,9 +115,7 @@ const getRunInputChanges = (
 // version's messages, maybe edited, and without the marker the loader would
 // apply the template over them once. A prompt that follows the latest version
 // is left alone, since which version it applied is unknown.
-const markStoredPinnedChatPromptApplied = (
-  prompt: PlaygroundPromptType,
-): PlaygroundPromptType => {
+const markStoredPinnedChatPromptApplied = (prompt: PlaygroundPromptType): PlaygroundPromptType => {
   if (
     !prompt ||
     typeof prompt !== "object" ||
@@ -169,14 +171,8 @@ export type PlaygroundStore = {
   scoresByDatasetId: Record<string, string[] | null>;
   appliedChatPromptVersionsBackfilled: boolean;
 
-  setPromptMap: (
-    promptIds: string[],
-    promptMap: Record<string, PlaygroundPromptType>,
-  ) => void;
-  updatePrompt: (
-    promptId: string,
-    changes: Partial<PlaygroundPromptType>,
-  ) => void;
+  setPromptMap: (promptIds: string[], promptMap: Record<string, PlaygroundPromptType>) => void;
+  updatePrompt: (promptId: string, changes: Partial<PlaygroundPromptType>) => void;
   addPrompt: (prompt: PlaygroundPromptType, position?: number) => void;
   deletePrompt: (promptId: string) => void;
   resetOutputMap: () => void;
@@ -217,6 +213,8 @@ export type PlaygroundStore = {
   clearCancelInFlight: (promptIds: string[]) => void;
   setLastActiveProjectId: (projectId: string | null) => void;
   setDatasetType: (type: DATASET_TYPE | null) => void;
+  hydratedTraceSource: HydratedTraceSource | null;
+  setHydratedTraceSource: (source: HydratedTraceSource | null) => void;
   setExperimentByPromptId: (map: Record<string, string>) => void;
   forgetExperimentForPrompt: (promptId: string) => void;
   setScoresForDataset: (datasetId: string, ruleIds: string[] | null) => void;
@@ -254,6 +252,7 @@ const usePlaygroundStore = create<PlaygroundStore>()(
       hasUnseenRunCompletion: false,
       isRunInFlight: false,
       isResumingRun: false,
+      hydratedTraceSource: null,
       scoresByDatasetId: {},
       appliedChatPromptVersionsBackfilled: true,
 
@@ -270,11 +269,7 @@ const usePlaygroundStore = create<PlaygroundStore>()(
               [promptId]: updatedPrompt,
             },
             outputMap: runInputChanges.length
-              ? markPromptOutputStale(
-                  promptId,
-                  state.outputMap,
-                  runInputChanges,
-                )
+              ? markPromptOutputStale(promptId, state.outputMap, runInputChanges)
               : state.outputMap,
           };
         });
@@ -408,9 +403,7 @@ const usePlaygroundStore = create<PlaygroundStore>()(
           ...state,
           runTotalItemsByPromptId: {
             ...state.runTotalItemsByPromptId,
-            ...Object.fromEntries(
-              promptIds.map((promptId) => [promptId, total]),
-            ),
+            ...Object.fromEntries(promptIds.map((promptId) => [promptId, total])),
           },
         }));
       },
@@ -458,9 +451,7 @@ const usePlaygroundStore = create<PlaygroundStore>()(
       setAllRunning: (running) => {
         set((state) => ({
           ...state,
-          isRunningMap: running
-            ? Object.fromEntries(state.promptIds.map((id) => [id, true]))
-            : {},
+          isRunningMap: running ? Object.fromEntries(state.promptIds.map((id) => [id, true])) : {},
         }));
       },
       settleRun: () => {
@@ -618,13 +609,17 @@ const usePlaygroundStore = create<PlaygroundStore>()(
           };
         });
       },
+      setHydratedTraceSource: (source) => {
+        set((state) => ({
+          ...state,
+          hydratedTraceSource: source,
+        }));
+      },
       forgetExperimentForPrompt: (promptId) => {
         set((state) => ({
           ...state,
           experimentByPromptId: Object.fromEntries(
-            Object.entries(state.experimentByPromptId).filter(
-              ([id]) => id !== promptId,
-            ),
+            Object.entries(state.experimentByPromptId).filter(([id]) => id !== promptId),
           ),
         }));
       },
@@ -660,17 +655,14 @@ const usePlaygroundStore = create<PlaygroundStore>()(
         // marking it would keep the old messages under the new version. A stored flag rather
         // than persist `version`, because an older build that finds a newer version drops the
         // whole stored state.
-        const backfillAppliedVersions =
-          !stored?.appliedChatPromptVersionsBackfilled;
+        const backfillAppliedVersions = !stored?.appliedChatPromptVersionsBackfilled;
 
         return {
           ...state,
           appliedChatPromptVersionsBackfilled: true,
           promptMap: mapValues(state.promptMap, (prompt) => {
             const restored = restoreMissingConfigKeys(prompt);
-            return backfillAppliedVersions
-              ? markStoredPinnedChatPromptApplied(restored)
-              : restored;
+            return backfillAppliedVersions ? markStoredPinnedChatPromptApplied(restored) : restored;
           }),
         };
       },
@@ -684,6 +676,7 @@ const usePlaygroundStore = create<PlaygroundStore>()(
           isRunning,
           isRunningMap,
           isResumingRun,
+          hydratedTraceSource,
           watchLapsed,
           stopsAwaitingRun,
           cancelsInFlight,
@@ -713,50 +706,38 @@ export const useOutputByPromptId = (promptId: string) =>
 export const useIsPromptOutputStale = (promptId: string) =>
   usePlaygroundStore((state) => state.outputMap?.[promptId]?.stale ?? false);
 
-export const usePromptMap = () =>
-  usePlaygroundStore((state) => state.promptMap);
+export const usePromptMap = () => usePlaygroundStore((state) => state.promptMap);
 
-export const usePromptById = (id: string) =>
-  usePlaygroundStore((state) => state.promptMap[id]);
+export const usePromptById = (id: string) => usePlaygroundStore((state) => state.promptMap[id]);
 
-export const usePromptIds = () =>
-  usePlaygroundStore((state) => state.promptIds);
+export const usePromptIds = () => usePlaygroundStore((state) => state.promptIds);
 
-export const usePromptCount = () =>
-  usePlaygroundStore((state) => state.promptIds.length);
+export const usePromptCount = () => usePlaygroundStore((state) => state.promptIds.length);
 
-export const useSetPromptMap = () =>
-  usePlaygroundStore((state) => state.setPromptMap);
+export const useSetPromptMap = () => usePlaygroundStore((state) => state.setPromptMap);
 
-export const useUpdatePrompt = () =>
-  usePlaygroundStore((state) => state.updatePrompt);
+export const useUpdatePrompt = () => usePlaygroundStore((state) => state.updatePrompt);
 
-export const useAddPrompt = () =>
-  usePlaygroundStore((state) => state.addPrompt);
+export const useAddPrompt = () => usePlaygroundStore((state) => state.addPrompt);
 
-export const useDeletePrompt = () =>
-  usePlaygroundStore((state) => state.deletePrompt);
+export const useDeletePrompt = () => usePlaygroundStore((state) => state.deletePrompt);
 
-export const useResetOutputMap = () =>
-  usePlaygroundStore((state) => state.resetOutputMap);
+export const useResetOutputMap = () => usePlaygroundStore((state) => state.resetOutputMap);
 
 export const useClearPromptOutputStale = () =>
   usePlaygroundStore((state) => state.clearPromptOutputStale);
 
-export const useUpdateOutput = () =>
-  usePlaygroundStore((state) => state.updateOutput);
+export const useUpdateOutput = () => usePlaygroundStore((state) => state.updateOutput);
 
 export const useUpdateOutputTraceId = () =>
   usePlaygroundStore((state) => state.updateOutputTraceId);
 
-export const useDatasetVariables = () =>
-  usePlaygroundStore((state) => state.datasetVariables);
+export const useDatasetVariables = () => usePlaygroundStore((state) => state.datasetVariables);
 
 export const useSetDatasetVariables = () =>
   usePlaygroundStore((state) => state.setDatasetVariables);
 
-export const useDatasetSampleData = () =>
-  usePlaygroundStore((state) => state.datasetSampleData);
+export const useDatasetSampleData = () => usePlaygroundStore((state) => state.datasetSampleData);
 
 export const useSetDatasetSampleData = () =>
   usePlaygroundStore((state) => state.setDatasetSampleData);
@@ -767,14 +748,11 @@ export const useProviderValidationTrigger = () =>
 export const useTriggerProviderValidation = () =>
   usePlaygroundStore((state) => state.triggerProviderValidation);
 
-export const useSelectedRuleIds = () =>
-  usePlaygroundStore((state) => state.selectedRuleIds);
+export const useSelectedRuleIds = () => usePlaygroundStore((state) => state.selectedRuleIds);
 
-export const useSetSelectedRuleIds = () =>
-  usePlaygroundStore((state) => state.setSelectedRuleIds);
+export const useSetSelectedRuleIds = () => usePlaygroundStore((state) => state.setSelectedRuleIds);
 
-export const useCreatedExperiments = () =>
-  usePlaygroundStore((state) => state.createdExperiments);
+export const useCreatedExperiments = () => usePlaygroundStore((state) => state.createdExperiments);
 
 export const useSetCreatedExperiments = () =>
   usePlaygroundStore((state) => state.setCreatedExperiments);
@@ -782,14 +760,11 @@ export const useSetCreatedExperiments = () =>
 export const useSetRunTotalItemsForPrompts = () =>
   usePlaygroundStore((state) => state.setRunTotalItemsForPrompts);
 
-export const useDatasetItemsTotal = () =>
-  usePlaygroundStore((state) => state.datasetItemsTotal);
+export const useDatasetItemsTotal = () => usePlaygroundStore((state) => state.datasetItemsTotal);
 
-export const useIsRunInFlight = () =>
-  usePlaygroundStore((state) => state.isRunInFlight);
+export const useIsRunInFlight = () => usePlaygroundStore((state) => state.isRunInFlight);
 
-export const useSetIsRunInFlight = () =>
-  usePlaygroundStore((state) => state.setIsRunInFlight);
+export const useSetIsRunInFlight = () => usePlaygroundStore((state) => state.setIsRunInFlight);
 
 export const useHasUnseenRunCompletion = () =>
   usePlaygroundStore((state) => state.hasUnseenRunCompletion);
@@ -806,40 +781,28 @@ export const useClearCreatedExperiments = () =>
 // Reads both v1 (boolean) and v2 (per-prompt map) running state
 // for compatibility with v1 playground
 export const useIsRunning = () =>
-  usePlaygroundStore(
-    (state) =>
-      state.isRunning || Object.values(state.isRunningMap).some(Boolean),
-  );
+  usePlaygroundStore((state) => state.isRunning || Object.values(state.isRunningMap).some(Boolean));
 
-export const useSetIsRunning = () =>
-  usePlaygroundStore((state) => state.setIsRunning);
+export const useSetIsRunning = () => usePlaygroundStore((state) => state.setIsRunning);
 
 export const useIsPromptRunning = (promptId: string) =>
   usePlaygroundStore((state) => !!state.isRunningMap[promptId]);
 
-export const getRunningPromptIds = () =>
-  Object.keys(usePlaygroundStore.getState().isRunningMap);
+export const getRunningPromptIds = () => Object.keys(usePlaygroundStore.getState().isRunningMap);
 
-export const useSetPromptRunning = () =>
-  usePlaygroundStore((state) => state.setPromptRunning);
+export const useSetPromptRunning = () => usePlaygroundStore((state) => state.setPromptRunning);
 
-export const useSetAllRunning = () =>
-  usePlaygroundStore((state) => state.setAllRunning);
+export const useSetAllRunning = () => usePlaygroundStore((state) => state.setAllRunning);
 
-export const useSettleRun = () =>
-  usePlaygroundStore((state) => state.settleRun);
+export const useSettleRun = () => usePlaygroundStore((state) => state.settleRun);
 
-export const useIsResumingRun = () =>
-  usePlaygroundStore((state) => state.isResumingRun);
+export const useIsResumingRun = () => usePlaygroundStore((state) => state.isResumingRun);
 
-export const useSetIsResumingRun = () =>
-  usePlaygroundStore((state) => state.setIsResumingRun);
+export const useSetIsResumingRun = () => usePlaygroundStore((state) => state.setIsResumingRun);
 
-export const useExperimentName = () =>
-  usePlaygroundStore((state) => state.experimentName);
+export const useExperimentName = () => usePlaygroundStore((state) => state.experimentName);
 
-export const useSetExperimentName = () =>
-  usePlaygroundStore((state) => state.setExperimentName);
+export const useSetExperimentName = () => usePlaygroundStore((state) => state.setExperimentName);
 
 export const useLastSuggestedExperimentName = () =>
   usePlaygroundStore((state) => state.lastSuggestedExperimentName);
@@ -847,61 +810,44 @@ export const useLastSuggestedExperimentName = () =>
 export const useSetSuggestedExperimentName = () =>
   usePlaygroundStore((state) => state.setSuggestedExperimentName);
 
-export const useDatasetFilters = () =>
-  usePlaygroundStore((state) => state.datasetFilters);
+export const useDatasetFilters = () => usePlaygroundStore((state) => state.datasetFilters);
 
-export const useSetDatasetFilters = () =>
-  usePlaygroundStore((state) => state.setDatasetFilters);
+export const useSetDatasetFilters = () => usePlaygroundStore((state) => state.setDatasetFilters);
 
-export const useDatasetPage = () =>
-  usePlaygroundStore((state) => state.datasetPage);
+export const useDatasetPage = () => usePlaygroundStore((state) => state.datasetPage);
 
-export const useSetDatasetPage = () =>
-  usePlaygroundStore((state) => state.setDatasetPage);
+export const useSetDatasetPage = () => usePlaygroundStore((state) => state.setDatasetPage);
 
-export const useDatasetSize = () =>
-  usePlaygroundStore((state) => state.datasetSize);
+export const useDatasetSize = () => usePlaygroundStore((state) => state.datasetSize);
 
-export const useSetDatasetSize = () =>
-  usePlaygroundStore((state) => state.setDatasetSize);
+export const useSetDatasetSize = () => usePlaygroundStore((state) => state.setDatasetSize);
 
 export const useResetDatasetFilters = () =>
   usePlaygroundStore((state) => state.resetDatasetFilters);
 
-export const useProgressTotal = () =>
-  usePlaygroundStore((state) => state.progressTotal);
+export const useProgressTotal = () => usePlaygroundStore((state) => state.progressTotal);
 
 export const useShowsRunProgress = () =>
-  usePlaygroundStore(
-    (state) => state.progressTotal > 0 || state.progressPhase !== null,
-  );
+  usePlaygroundStore((state) => state.progressTotal > 0 || state.progressPhase !== null);
 
-export const useHasRunProgress = () =>
-  usePlaygroundStore((state) => state.progressTotal > 0);
+export const useHasRunProgress = () => usePlaygroundStore((state) => state.progressTotal > 0);
 
-export const useProgressCompleted = () =>
-  usePlaygroundStore((state) => state.progressCompleted);
+export const useProgressCompleted = () => usePlaygroundStore((state) => state.progressCompleted);
 
-export const useSetProgress = () =>
-  usePlaygroundStore((state) => state.setProgress);
+export const useSetProgress = () => usePlaygroundStore((state) => state.setProgress);
 
-export const useProgressPhase = () =>
-  usePlaygroundStore((state) => state.progressPhase);
+export const useProgressPhase = () => usePlaygroundStore((state) => state.progressPhase);
 
-export const useSetProgressPhase = () =>
-  usePlaygroundStore((state) => state.setProgressPhase);
+export const useSetProgressPhase = () => usePlaygroundStore((state) => state.setProgressPhase);
 
-export const useIsAnyWatchLapsed = () =>
-  usePlaygroundStore((state) => state.watchLapsed.size > 0);
+export const useIsAnyWatchLapsed = () => usePlaygroundStore((state) => state.watchLapsed.size > 0);
 
 export const useClearAllWatchLapsed = () =>
   usePlaygroundStore((state) => state.clearAllWatchLapsed);
 
-export const useMarkWatchLapsed = () =>
-  usePlaygroundStore((state) => state.markWatchLapsed);
+export const useMarkWatchLapsed = () => usePlaygroundStore((state) => state.markWatchLapsed);
 
-export const useClearWatchLapsed = () =>
-  usePlaygroundStore((state) => state.clearWatchLapsed);
+export const useClearWatchLapsed = () => usePlaygroundStore((state) => state.clearWatchLapsed);
 
 export const useIsWatchLapsed = (promptId: string) =>
   usePlaygroundStore((state) => state.watchLapsed.has(promptId));
@@ -918,6 +864,12 @@ export const useClearStopAwaitingRun = () =>
 export const useForgetExperimentForPrompt = () =>
   usePlaygroundStore((state) => state.forgetExperimentForPrompt);
 
+export const useHydratedTraceSource = () =>
+  usePlaygroundStore((state) => state.hydratedTraceSource);
+
+export const useSetHydratedTraceSource = () =>
+  usePlaygroundStore((state) => state.setHydratedTraceSource);
+
 /**
  * Both waits read as Stopping to the user: `stopsAwaitingRun` is waiting for the run to be named,
  * `cancelsInFlight` for the cancel to answer. They are kept apart because only the first may be
@@ -925,9 +877,7 @@ export const useForgetExperimentForPrompt = () =>
  */
 export const useIsStopping = (promptId: string) =>
   usePlaygroundStore(
-    (state) =>
-      state.stopsAwaitingRun.has(promptId) ||
-      state.cancelsInFlight.has(promptId),
+    (state) => state.stopsAwaitingRun.has(promptId) || state.cancelsInFlight.has(promptId),
   );
 
 export const useIsStoppingAll = () =>
@@ -936,20 +886,16 @@ export const useIsStoppingAll = () =>
       return false;
     }
     return Object.keys(state.isRunningMap).every(
-      (promptId) =>
-        state.stopsAwaitingRun.has(promptId) ||
-        state.cancelsInFlight.has(promptId),
+      (promptId) => state.stopsAwaitingRun.has(promptId) || state.cancelsInFlight.has(promptId),
     );
   });
 
-export const useMarkCancelInFlight = () =>
-  usePlaygroundStore((state) => state.markCancelInFlight);
+export const useMarkCancelInFlight = () => usePlaygroundStore((state) => state.markCancelInFlight);
 
 export const useClearCancelInFlight = () =>
   usePlaygroundStore((state) => state.clearCancelInFlight);
 
-export const useResetProgress = () =>
-  usePlaygroundStore((state) => state.resetProgress);
+export const useResetProgress = () => usePlaygroundStore((state) => state.resetProgress);
 
 export const useLastActiveProjectId = () =>
   usePlaygroundStore((state) => state.lastActiveProjectId);
@@ -957,11 +903,9 @@ export const useLastActiveProjectId = () =>
 export const useSetLastActiveProjectId = () =>
   usePlaygroundStore((state) => state.setLastActiveProjectId);
 
-export const useDatasetType = () =>
-  usePlaygroundStore((state) => state.datasetType);
+export const useDatasetType = () => usePlaygroundStore((state) => state.datasetType);
 
-export const useSetDatasetType = () =>
-  usePlaygroundStore((state) => state.setDatasetType);
+export const useSetDatasetType = () => usePlaygroundStore((state) => state.setDatasetType);
 
 export const useExperimentByPromptId = () =>
   usePlaygroundStore((state) => state.experimentByPromptId);
@@ -972,8 +916,7 @@ export const useExperimentIdByPromptId = (promptId: string) =>
 export const useSetExperimentByPromptId = () =>
   usePlaygroundStore((state) => state.setExperimentByPromptId);
 
-export const useScoresByDatasetId = () =>
-  usePlaygroundStore((state) => state.scoresByDatasetId);
+export const useScoresByDatasetId = () => usePlaygroundStore((state) => state.scoresByDatasetId);
 
 export const useSetScoresForDataset = () =>
   usePlaygroundStore((state) => state.setScoresForDataset);
@@ -985,9 +928,7 @@ export const getExperimentNameForPrompt = (promptId: string) => {
   return buildExperimentName(experimentName, promptIds.indexOf(promptId));
 };
 
-export const getExperimentNamesForPrompts = (
-  ids: string[],
-): Record<string, string | undefined> =>
+export const getExperimentNamesForPrompts = (ids: string[]): Record<string, string | undefined> =>
   Object.fromEntries(ids.map((id) => [id, getExperimentNameForPrompt(id)]));
 
 export default usePlaygroundStore;

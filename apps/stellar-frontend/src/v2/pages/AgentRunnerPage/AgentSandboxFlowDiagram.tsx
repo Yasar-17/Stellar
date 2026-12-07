@@ -41,14 +41,13 @@ const VerticalArrow = () => (
 
 const AgentSandboxFlowDiagram: React.FC = () => {
   const { themeMode } = useTheme();
-  const logoUrl =
-    themeMode === THEME_MODE.DARK ? opikLogoInvertedUrl : opikLogoUrl;
+  const logoUrl = themeMode === THEME_MODE.DARK ? opikLogoInvertedUrl : opikLogoUrl;
 
   return (
-    <div className="flex items-center">
+    <div className="flex items-center animate-studio-in">
       {/* Opik card */}
       <div
-        className="flex w-[320px] shrink-0 flex-col rounded border border-primary bg-background p-2.5"
+        className="studio-card flex w-[320px] shrink-0 flex-col rounded-xl border-primary/40 bg-background p-3 shadow-md"
         style={{
           backgroundImage: `repeating-linear-gradient(
           135deg,
@@ -67,20 +66,17 @@ const AgentSandboxFlowDiagram: React.FC = () => {
 
         {/* Configure + Input row (equal height) */}
         <div className="flex gap-1.5">
-          <div className="flex flex-1 flex-col rounded border border-border bg-background px-2 py-1">
+          <div className="flex flex-1 flex-col rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 shadow-sm transition-colors hover:border-primary/40">
             <span className="mb-1 text-[10px] font-medium">Configure</span>
             <div className="flex flex-1 flex-col">
-              <Tag
-                icon={<FileTerminal className="size-2.5" />}
-                label="Prompts"
-              />
+              <Tag icon={<FileTerminal className="size-2.5" />} label="Prompts" />
               <Tag icon={<Wrench className="size-2.5" />} label="Tools" />
               <Tag icon={<BrainCircuit className="size-2.5" />} label="Model" />
               <Tag icon={<Settings2 className="size-2.5" />} label="Params" />
             </div>
           </div>
 
-          <div className="flex flex-1 flex-col rounded border border-border bg-background px-2 py-1">
+          <div className="flex flex-1 flex-col rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 shadow-sm transition-colors hover:border-primary/40">
             <span className="mb-1 text-[10px] font-medium">Input</span>
             <div className="flex flex-1 flex-col gap-1">
               <div className="flex-1 rounded border bg-primary-foreground px-2 py-1">
@@ -101,7 +97,7 @@ const AgentSandboxFlowDiagram: React.FC = () => {
         <VerticalArrow />
 
         {/* Improve with Ollie */}
-        <div className="rounded border border-primary bg-primary-foreground px-2 py-1.5">
+        <div className="rounded-lg border border-primary/50 bg-primary-foreground px-2.5 py-2 shadow-[0_0_16px_-6px_hsl(var(--primary)/0.35)] transition-all hover:border-primary">
           <div className="flex items-center gap-1.5">
             <OllieOwl className="size-3 shrink-0 text-primary" />
             <span className="text-[11px] font-medium">Improve with Ollie</span>
@@ -114,13 +110,10 @@ const AgentSandboxFlowDiagram: React.FC = () => {
         <VerticalArrow />
 
         {/* Inspect */}
-        <div className="rounded border border-border bg-background px-2 py-1.5">
+        <div className="rounded-lg border border-border/80 bg-background/95 px-2.5 py-2 shadow-sm transition-colors hover:border-primary/40">
           <span className="mb-1 block text-[10px] font-medium">Inspect</span>
           <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-            <Tag
-              icon={<MessageSquareMore className="size-2.5" />}
-              label="Response"
-            />
+            <Tag icon={<MessageSquareMore className="size-2.5" />} label="Response" />
             <Tag icon={<GitBranch className="size-2.5" />} label="Trajectory" />
             <Tag icon={<Timer className="size-2.5" />} label="Latency" />
             <Tag icon={<Hash className="size-2.5" />} label="Tokens" />
@@ -138,7 +131,7 @@ const AgentSandboxFlowDiagram: React.FC = () => {
         {/* Animated dot traveling along top curve */}
         <div className="absolute left-0 top-[34px] h-[87px] w-[62px]">
           <div
-            className="z-10 size-[0.19669rem] rounded-full bg-light-slate"
+            className="z-10 size-1.5 rounded-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]"
             style={{
               offsetPath: `path("M0.116 0.378C5.258 1.96 18.865 13.194 32.155 45.469C45.445 77.745 57.469 86.341 61.82 86.605")`,
               animation: "travelPath 3s linear infinite",
@@ -147,9 +140,10 @@ const AgentSandboxFlowDiagram: React.FC = () => {
         </div>
 
         {/* Your agent box */}
-        <div className="absolute left-[62px] top-[107px] flex items-center gap-1.5 rounded border border-light-slate bg-primary-foreground p-2.5">
-          <Bot className="size-3 text-light-slate" />
-          <span className="whitespace-nowrap font-mono text-[10px] leading-loose text-foreground">
+        <div className="studio-card absolute left-[62px] top-[105px] flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary-foreground p-2.5 shadow-[0_0_20px_-8px_hsl(var(--primary)/0.45)] transition-all hover:border-primary">
+          <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+          <Bot className="size-3.5 text-primary" />
+          <span className="whitespace-nowrap font-mono text-[10px] font-medium leading-loose text-foreground">
             Your agent
           </span>
         </div>
@@ -159,7 +153,7 @@ const AgentSandboxFlowDiagram: React.FC = () => {
         {/* Animated dot traveling along bottom curve (reverse) */}
         <div className="absolute left-0 top-[128px] h-[87px] w-[62px]">
           <div
-            className="z-10 size-[0.19669rem] rounded-full bg-light-slate"
+            className="z-10 size-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]"
             style={{
               offsetPath: `path("M61.82 0.395C57.469 0.659 45.445 9.255 32.155 41.531C18.865 73.807 5.258 85.04 0.116 86.622")`,
               animation: "travelPath 3s linear infinite",

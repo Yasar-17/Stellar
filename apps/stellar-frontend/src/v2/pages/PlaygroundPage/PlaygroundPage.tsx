@@ -1,12 +1,7 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Separator } from "@/ui/separator";
+import TimeTravelHydrationBanner from "./TimeTravelHydrationBanner";
 import { Skeleton } from "@/ui/skeleton";
 import PlaygroundOutputs from "@/v2/pages/PlaygroundPage/PlaygroundOutputs/PlaygroundOutputs";
 import PlaygroundScrollContainer from "@/v2/pages/PlaygroundPage/PlaygroundScrollContainer";
@@ -74,14 +69,12 @@ const PlaygroundPage = () => {
     permissions: { canViewDatasets, canCreateExperiments },
   } = usePermissions();
   const [setupDialogOpen, setSetupDialogOpen] = useState(false);
-  const [hasCheckedInitialProviders, setHasCheckedInitialProviders] =
-    useState(false);
+  const [hasCheckedInitialProviders, setHasCheckedInitialProviders] = useState(false);
   const triggerProviderValidation = useTriggerProviderValidation();
   const isRunning = useIsRunning();
   const promptCount = usePromptCount();
 
-  const { datasetId, versionName, versionHash, itemsTotal, setDatasetId } =
-    usePlaygroundDataset();
+  const { datasetId, versionName, versionHash, itemsTotal, setDatasetId } = usePlaygroundDataset();
 
   const setPromptMap = useSetPromptMap();
   const clearCreatedExperiments = useClearCreatedExperiments();
@@ -150,19 +143,11 @@ const PlaygroundPage = () => {
       setLastActiveProjectId(activeProjectId);
       resetPlayground();
     }
-  }, [
-    lastActiveProjectId,
-    activeProjectId,
-    setLastActiveProjectId,
-    resetPlayground,
-  ]);
+  }, [lastActiveProjectId, activeProjectId, setLastActiveProjectId, resetPlayground]);
 
   const prevDatasetIdRef = useRef(datasetId);
   useEffect(() => {
-    if (
-      prevDatasetIdRef.current !== null &&
-      prevDatasetIdRef.current !== datasetId
-    ) {
+    if (prevDatasetIdRef.current !== null && prevDatasetIdRef.current !== datasetId) {
       clearCreatedExperiments();
     }
     prevDatasetIdRef.current = datasetId;
@@ -202,8 +187,7 @@ const PlaygroundPage = () => {
   );
   const datasetName = selectedDataset?.name || null;
 
-  const isExperimentMode =
-    !!datasetId && canViewDatasets && canCreateExperiments;
+  const isExperimentMode = !!datasetId && canViewDatasets && canCreateExperiments;
   const experimentDatasetId = isExperimentMode ? datasetId : null;
 
   const { runAll, stopAll, stopWatching, runSingle, stopSingle, checkAgain } =
@@ -259,6 +243,8 @@ const PlaygroundPage = () => {
         </div>
 
         <Separator />
+
+        <TimeTravelHydrationBanner />
 
         {isPendingPlaygroundSetup ? (
           renderPlaygroundLoadingSkeleton()

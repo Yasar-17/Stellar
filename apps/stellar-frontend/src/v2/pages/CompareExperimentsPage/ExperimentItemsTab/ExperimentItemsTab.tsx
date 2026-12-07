@@ -1,12 +1,8 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import isUndefined from "lodash/isUndefined";
 import get from "lodash/get";
 import sortBy from "lodash/sortBy";
-import {
-  ColumnDef,
-  ColumnPinningState,
-  createColumnHelper,
-} from "@tanstack/react-table";
+import { ColumnDef, ColumnPinningState, createColumnHelper } from "@tanstack/react-table";
 
 import {
   CELL_VERTICAL_ALIGNMENT,
@@ -35,6 +31,12 @@ import { resolveCompareExperimentsFeedbackScoreCell } from "@/v2/pages-shared/ex
 import TraceDetailsPanel from "@/v2/pages-shared/traces/TraceDetailsPanel/TraceDetailsPanel";
 import CompareExperimentsPanel from "@/v2/pages/CompareExperimentsPage/CompareExperimentsPanel/CompareExperimentsPanel";
 import CompareExperimentsActionsPanel from "@/v2/pages/CompareExperimentsPage/CompareExperimentsActionsPanel";
+import CompareExperimentsAnalyticsBar, {
+  ALL_SCORES_METRIC,
+  getExperimentItemMetricValue,
+} from "./CompareExperimentsAnalyticsBar";
+import { RunStatus } from "@/types/test-suites";
+import { cn } from "@/lib/utils";
 import CompareExperimentsNameCell from "@/v2/pages-shared/experiments/CompareExperimentsNameCell/CompareExperimentsNameCell";
 import ColumnsButton from "@/shared/ColumnsButton/ColumnsButton";
 import FiltersButton from "@/shared/FiltersButton/FiltersButton";
@@ -262,8 +264,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
             accessorFn: (row) => get(row, ["data", label], ""),
             cell: AutodetectCell as never,
             verticalAlignment: calculateVerticalAlignment(experimentsCount),
-            overrideRowHeight:
-              experimentsCount === 1 ? undefined : ROW_HEIGHT.large,
+            overrideRowHeight: experimentsCount === 1 ? undefined : ROW_HEIGHT.large,
             ...(columnType === COLUMN_TYPE.dictionary && { size: 400 }),
           }) as ColumnData<ExperimentsCompare>,
       ),
@@ -330,8 +331,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
         cell: CostCell.Compare as never,
         statisticKey: "total_estimated_cost",
         statisticDataFormater: formatCost,
-        statisticTooltipFormater: (value: number) =>
-          formatCost(value, { modifier: "full" }),
+        statisticTooltipFormater: (value: number) => formatCost(value, { modifier: "full" }),
         supportsPercentiles: true,
         customMeta: {
           experimentsIds,
@@ -349,13 +349,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
         },
       } as ColumnData<ExperimentsCompare>,
     ];
-  }, [
-    visibleOutputColumns,
-    experiments,
-    experimentsIds,
-    setTraceId,
-    sortableColumns,
-  ]);
+  }, [visibleOutputColumns, experiments, experimentsIds, setTraceId, sortableColumns]);
 
   const scoresColumnsData = useMemo(() => {
     return dynamicScoresColumns.map(
@@ -383,9 +377,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
 
   // With rows selected, export just those - they are already on screen, so one refetch of this page is enough.
   // With nothing selected, export the whole result set behind the current filters, which needs every page.
-  const getDataForExport = useCallback(async (): Promise<
-    ExperimentsCompare[]
-  > => {
+  const getDataForExport = useCallback(async (): Promise<ExperimentsCompare[]> => {
     if (!selectedRows.length) {
       return getAllCompareExperimentsItems({
         workspaceName,
@@ -439,14 +431,14 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
             header: isTestSuite ? "Test suite" : "Dataset",
           },
           header: SectionHeader,
-          columns: convertColumnDataToColumn<
-            ExperimentsCompare,
-            ExperimentsCompare
-          >(datasetColumnsData, {
-            selectedColumns,
-            columnsOrder,
-            sortableColumns,
-          }),
+          columns: convertColumnDataToColumn<ExperimentsCompare, ExperimentsCompare>(
+            datasetColumnsData,
+            {
+              selectedColumns,
+              columnsOrder,
+              sortableColumns,
+            },
+          ),
         }),
       );
     }
@@ -459,10 +451,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
             header: "Experiments",
           },
           header: SectionHeader,
-          columns: convertColumnDataToColumn<
-            ExperimentsCompare,
-            ExperimentsCompare
-          >(
+          columns: convertColumnDataToColumn<ExperimentsCompare, ExperimentsCompare>(
             [
               {
                 id: COLUMN_EXPERIMENT_NAME_ID,
@@ -488,14 +477,14 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
             header: "Evaluation task (last trial)",
           },
           header: SectionHeader,
-          columns: convertColumnDataToColumn<
-            ExperimentsCompare,
-            ExperimentsCompare
-          >(outputColumnsData, {
-            selectedColumns,
-            columnsOrder: outputColumnsOrder,
-            sortableColumns,
-          }),
+          columns: convertColumnDataToColumn<ExperimentsCompare, ExperimentsCompare>(
+            outputColumnsData,
+            {
+              selectedColumns,
+              columnsOrder: outputColumnsOrder,
+              sortableColumns,
+            },
+          ),
         }),
       );
     }
@@ -508,14 +497,14 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
             header: "Feedback scores",
           },
           header: SectionHeader,
-          columns: convertColumnDataToColumn<
-            ExperimentsCompare,
-            ExperimentsCompare
-          >(scoresColumnsData, {
-            selectedColumns,
-            columnsOrder: scoresColumnsOrder,
-            sortableColumns,
-          }),
+          columns: convertColumnDataToColumn<ExperimentsCompare, ExperimentsCompare>(
+            scoresColumnsData,
+            {
+              selectedColumns,
+              columnsOrder: scoresColumnsOrder,
+              sortableColumns,
+            },
+          ),
         }),
       );
     }
@@ -572,13 +561,11 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
 
   const filterColumns = useMemo(() => {
     return [
-      ...sortBy(dynamicDatasetColumns, "label").map(
-        ({ id, label, columnType }) => ({
-          id,
-          label: `${label} (${isTestSuite ? "Test suite" : "Dataset"})`,
-          type: columnType,
-        }),
-      ),
+      ...sortBy(dynamicDatasetColumns, "label").map(({ id, label, columnType }) => ({
+        id,
+        label: `${label} (${isTestSuite ? "Test suite" : "Dataset"})`,
+        type: columnType,
+      })),
       ...sortBy(visibleOutputColumns, "label").map(({ id, label }) => ({
         id,
         label: `${label} (Output)`,
@@ -671,10 +658,152 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
     ],
   );
 
+  const scoreNames = useMemo(
+    () => dynamicScoresColumns.map((col) => col.label),
+    [dynamicScoresColumns],
+  );
+
+  type SpotlightFilter = "all" | "regressions" | "improvements" | "changed" | "errors";
+
+  const [spotlightFilter, setSpotlightFilter] = useState<SpotlightFilter>("all");
+  const [analyticsMetric, setAnalyticsMetric] = useState<string>(ALL_SCORES_METRIC);
+
+  const spotlightData = useMemo(() => {
+    const baselineId = experimentsIds[0];
+    const candidateId = experimentsIds[1];
+
+    const matchesFilter = (row: ExperimentsCompare, filter: SpotlightFilter) => {
+      if (filter === "all") return true;
+
+      if (filter === "errors") {
+        return row.experiment_items.some(
+          (item) =>
+            item.status === RunStatus.FAILED ||
+            Boolean(item.assertion_results?.some((a) => !a.passed)) ||
+            (item.output && typeof item.output === "object" && "error" in item.output),
+        );
+      }
+
+      if (!baselineId || !candidateId) return false;
+      const baseItem = row.experiment_items.find((i) => i.experiment_id === baselineId);
+      const candItem = row.experiment_items.find((i) => i.experiment_id === candidateId);
+      if (!baseItem || !candItem) return false;
+
+      if (filter === "changed") {
+        return JSON.stringify(baseItem.output) !== JSON.stringify(candItem.output);
+      }
+
+      const baseVal = getExperimentItemMetricValue(baseItem, analyticsMetric, isTestSuite);
+      const candVal = getExperimentItemMetricValue(candItem, analyticsMetric, isTestSuite);
+      if (baseVal === null || candVal === null) return false;
+
+      if (filter === "regressions") return candVal < baseVal - 1e-6;
+      if (filter === "improvements") return candVal > baseVal + 1e-6;
+      return true;
+    };
+
+    const counts = {
+      all: rows.length,
+      regressions: rows.filter((r) => matchesFilter(r, "regressions")).length,
+      improvements: rows.filter((r) => matchesFilter(r, "improvements")).length,
+      changed: rows.filter((r) => matchesFilter(r, "changed")).length,
+      errors: rows.filter((r) => matchesFilter(r, "errors")).length,
+    };
+
+    const filteredRows =
+      spotlightFilter === "all" ? rows : rows.filter((r) => matchesFilter(r, spotlightFilter));
+
+    return { counts, filteredRows };
+  }, [rows, experimentsIds, analyticsMetric, isTestSuite, spotlightFilter]);
+
   const isTableLoading = isPending || (isPlaceholderData && rows.length === 0);
 
   return (
     <>
+      <CompareExperimentsAnalyticsBar
+        experiments={experiments ?? []}
+        experimentsIds={experimentsIds}
+        rows={rows}
+        scoreNames={scoreNames}
+        selectedMetric={analyticsMetric}
+        onSelectMetric={setAnalyticsMetric}
+        isTestSuite={isTestSuite}
+      />
+
+      {rows.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border/70 bg-muted/30 p-1">
+            {(
+              [
+                {
+                  id: "all",
+                  label: "All",
+                  count: spotlightData.counts.all,
+                },
+                ...(experimentsIds.length > 1
+                  ? [
+                      {
+                        id: "regressions" as const,
+                        label: "Regressions ↓",
+                        count: spotlightData.counts.regressions,
+                      },
+                      {
+                        id: "improvements" as const,
+                        label: "Improvements ↑",
+                        count: spotlightData.counts.improvements,
+                      },
+                      {
+                        id: "changed" as const,
+                        label: "Changed Outputs",
+                        count: spotlightData.counts.changed,
+                      },
+                    ]
+                  : []),
+                {
+                  id: "errors",
+                  label: "Errors",
+                  count: spotlightData.counts.errors,
+                },
+              ] as const
+            ).map((pill) => {
+              const active = spotlightFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSpotlightFilter(pill.id)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all",
+                    active
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-slate hover:text-foreground",
+                  )}
+                >
+                  <span>{pill.label}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
+                      active ? "bg-primary/10 text-primary" : "bg-muted text-muted-slate",
+                    )}
+                  >
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {spotlightFilter !== "all" && (
+            <button
+              type="button"
+              className="text-xs text-primary hover:underline"
+              onClick={() => setSpotlightFilter("all")}
+            >
+              Reset spotlight filter
+            </button>
+          )}
+        </div>
+      )}
+
       <PageBodyStickyContainer
         className="-mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4"
         direction="bidirectional"
@@ -684,9 +813,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
           <SearchInput
             searchText={search!}
             setSearchText={setSearch}
-            placeholder={
-              isTestSuite ? "Search test suite items" : "Search dataset items"
-            }
+            placeholder={isTestSuite ? "Search test suite items" : "Search dataset items"}
             className="w-[200px] shrink-0"
             dimension="xs"
           />
@@ -727,7 +854,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
       </PageBodyStickyContainer>
       <DataTable
         columns={columns}
-        data={rows}
+        data={spotlightData.filteredRows}
         onRowClick={handleRowClick}
         activeRowId={activeRowId ?? ""}
         resizeConfig={resizeConfig}
@@ -753,11 +880,7 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
         showSkeleton={isTableLoading}
         showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
       />
-      <PageBodyStickyContainer
-        className="py-4"
-        direction="horizontal"
-        limitWidth
-      >
+      <PageBodyStickyContainer className="py-4" direction="horizontal" limitWidth>
         <DataTablePagination
           page={page as number}
           pageChange={setPage}
@@ -770,16 +893,12 @@ const ExperimentItemsTab: React.FunctionComponent<ExperimentItemsTabProps> = ({
       </PageBodyStickyContainer>
       <TestSuiteExperimentPanel
         {...sharedPanelProps}
-        experimentsCompareId={
-          isTestSuite ? sharedPanelProps.experimentsCompareId : undefined
-        }
+        experimentsCompareId={isTestSuite ? sharedPanelProps.experimentsCompareId : undefined}
         datasetId={datasetId ?? ""}
       />
       <CompareExperimentsPanel
         {...sharedPanelProps}
-        experimentsCompareId={
-          !isTestSuite ? sharedPanelProps.experimentsCompareId : undefined
-        }
+        experimentsCompareId={!isTestSuite ? sharedPanelProps.experimentsCompareId : undefined}
       />
       <TraceDetailsPanel
         traceId={traceId!}

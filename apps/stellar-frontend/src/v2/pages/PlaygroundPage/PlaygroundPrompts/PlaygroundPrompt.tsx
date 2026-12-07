@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CopyPlus, FileTerminal, Trash, Save } from "lucide-react";
 import last from "lodash/last";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,10 +19,7 @@ import {
   restoreMissingProviderAndConfigKeys,
 } from "@/lib/playground";
 import { updateProviderConfig, withShownThinkingLevel } from "@/lib/modelUtils";
-import {
-  PLAYGROUND_LAST_PICKED_MODEL,
-  PLAYGROUND_PROMPT_COLORS,
-} from "@/constants/llm";
+import { PLAYGROUND_LAST_PICKED_MODEL, PLAYGROUND_PROMPT_COLORS } from "@/constants/llm";
 import usePromptBadgeColor from "@/v2/pages/PlaygroundPage/PlaygroundPrompts/usePromptBadgeColor";
 import {
   convertMessageToMessagesJson,
@@ -145,12 +136,9 @@ const PlaygroundPrompt = ({
     permissions: { canViewPrompts, canCreatePrompts, canEditPrompts },
   } = usePermissions();
 
-  const [showSaveChatPromptDialog, setShowSaveChatPromptDialog] =
-    useState(false);
-  const [showSaveTextPromptDialog, setShowSaveTextPromptDialog] =
-    useState(false);
-  const [lastImportedPromptName, setLastImportedPromptName] =
-    useState<string>("");
+  const [showSaveChatPromptDialog, setShowSaveChatPromptDialog] = useState(false);
+  const [showSaveTextPromptDialog, setShowSaveTextPromptDialog] = useState(false);
+  const [lastImportedPromptName, setLastImportedPromptName] = useState<string>("");
   const [isChatLibraryOpen, setIsChatLibraryOpen] = useState(false);
 
   const selectedChatPromptId = prompt?.loadedChatPromptId;
@@ -169,10 +157,8 @@ const PlaygroundPrompt = ({
   // saving as chat even when it is down to a single message.
   const savesAsTextPrompt = !selectedChatPromptId && messages.length === 1;
   const textPromptMessage = savesAsTextPrompt ? messages[0] : undefined;
-  const {
-    promptData: textPromptData,
-    hasUnsavedChanges: hasUnsavedTextPromptChanges,
-  } = useMessageTextPrompt(textPromptMessage);
+  const { promptData: textPromptData, hasUnsavedChanges: hasUnsavedTextPromptChanges } =
+    useMessageTextPrompt(textPromptMessage);
 
   const handleChatPromptMessagesLoaded = useCallback(
     (newMessages: LLMMessage[], promptName: string, versionId: string) => {
@@ -227,10 +213,37 @@ const PlaygroundPrompt = ({
 
   const provider = providerResolver(model, prompt.provider);
 
-  const promptVariablesArray = useMemo(
-    () => datasetVariables || [],
-    [datasetVariables],
-  );
+  const promptVariablesArray = useMemo(() => datasetVariables || [], [datasetVariables]);
+
+  const promptTemplateMetrics = useMemo(() => {
+    const vars: string[] = [];
+    const seen = new Set<string>();
+    let totalChars = 0;
+
+    messages.forEach((msg) => {
+      const text =
+        typeof msg.content === "string"
+          ? msg.content
+          : Array.isArray(msg.content)
+            ? msg.content.map((part) => (part.type === "text" ? part.text : "")).join(" ")
+            : "";
+      totalChars += text.length;
+      const matches = text.matchAll(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g);
+      for (const match of matches) {
+        const name = match[1];
+        if (name && !seen.has(name)) {
+          seen.add(name);
+          vars.push(name);
+        }
+      }
+    });
+
+    return {
+      variables: vars,
+      totalChars,
+      approxTokens: Math.ceil(totalChars / 4),
+    };
+  }, [messages]);
 
   const hasMessageContent = messages.some((msg) =>
     typeof msg.content === "string"
@@ -242,9 +255,7 @@ const PlaygroundPrompt = ({
     const newMessage = generateDefaultLLMPromptMessage();
     const lastMessage = last(messages);
 
-    newMessage.role = lastMessage
-      ? getNextMessageType(lastMessage)
-      : LLM_MESSAGE_ROLE.system;
+    newMessage.role = lastMessage ? getNextMessageType(lastMessage) : LLM_MESSAGE_ROLE.system;
 
     updatePrompt(promptId, {
       messages: [...messages, newMessage],
@@ -276,8 +287,7 @@ const PlaygroundPrompt = ({
       // The picker reports the bare provider type ("custom-llm"), while `provider` is the row's
       // key ("custom-llm:mock"). Compared as is, two models of one Custom LLM, Ollama or Bedrock
       // row would look like a provider change and lose every setting.
-      const newRowProvider =
-        providerResolver(newModel, newProvider) || newProvider;
+      const newRowProvider = providerResolver(newModel, newProvider) || newProvider;
 
       if (newRowProvider !== provider) {
         // Provider changed: Reset to default configs for the new provider
@@ -326,14 +336,7 @@ const PlaygroundPrompt = ({
         });
       }
     },
-    [
-      modelResolver,
-      model,
-      providerKeys,
-      providerResolver,
-      updatePrompt,
-      promptId,
-    ],
+    [modelResolver, model, providerKeys, providerResolver, updatePrompt, promptId],
   );
 
   const handleDeleteProvider = useCallback(() => {
@@ -351,11 +354,7 @@ const PlaygroundPrompt = ({
     // A failed request is not an empty answer: without the registry's models every stored model looks
     // unknown, and without the keys every provider looks removed, so the model would be swapped or cleared.
     // The check waits until both have really loaded, even after one has failed.
-    if (
-      !checkedIfModelIsValidRef.current &&
-      hasLoadedProviderKeys &&
-      hasRegistryModels
-    ) {
+    if (!checkedIfModelIsValidRef.current && hasLoadedProviderKeys && hasRegistryModels) {
       checkedIfModelIsValidRef.current = true;
 
       const newModel = modelResolver(model, providerKeys);
@@ -374,10 +373,7 @@ const PlaygroundPrompt = ({
           errorHint: undefined,
         });
       } else {
-        const restored = restoreMissingProviderAndConfigKeys(
-          prompt,
-          providerResolver,
-        );
+        const restored = restoreMissingProviderAndConfigKeys(prompt, providerResolver);
 
         if (restored !== prompt) {
           updatePrompt(promptId, {
@@ -440,11 +436,7 @@ const PlaygroundPrompt = ({
   );
 
   const handleLibrarySelect = useCallback(
-    ({
-      promptId: libraryPromptId,
-      versionId,
-      templateStructure,
-    }: PromptLibrarySelection) => {
+    ({ promptId: libraryPromptId, versionId, templateStructure }: PromptLibrarySelection) => {
       if (templateStructure === PROMPT_TEMPLATE_STRUCTURE.TEXT) {
         handleImportTextPrompt(libraryPromptId, versionId);
       } else {
@@ -499,15 +491,7 @@ const PlaygroundPrompt = ({
         block: "nearest",
       });
     });
-  }, [
-    prompt,
-    providerKeys,
-    providerResolver,
-    modelResolver,
-    isDropdownModel,
-    addPrompt,
-    index,
-  ]);
+  }, [prompt, providerKeys, providerResolver, modelResolver, isDropdownModel, addPrompt, index]);
 
   const handleImproveAccept = useCallback(
     (messageId: string, improvedContent: LLMMessage["content"]) => {
@@ -529,21 +513,17 @@ const PlaygroundPrompt = ({
     [model, provider, workspaceName, handleImproveAccept],
   );
 
-  const promptColor =
-    PLAYGROUND_PROMPT_COLORS[index % PLAYGROUND_PROMPT_COLORS.length];
+  const promptColor = PLAYGROUND_PROMPT_COLORS[index % PLAYGROUND_PROMPT_COLORS.length];
 
   const badgeColor = usePromptBadgeColor(promptId, promptColor);
 
-  const showPromptLibraryAction =
-    Boolean(selectedChatPromptId) || canViewPrompts;
+  const showPromptLibraryAction = Boolean(selectedChatPromptId) || canViewPrompts;
   const linkedLibraryPromptId = savesAsTextPrompt
     ? textPromptMessage?.promptId
     : selectedChatPromptId;
   const canSavePrompt =
     hasMessageContent &&
-    (linkedLibraryPromptId
-      ? canEditPrompts || canCreatePrompts
-      : canCreatePrompts);
+    (linkedLibraryPromptId ? canEditPrompts || canCreatePrompts : canCreatePrompts);
   const hasUnsavedPromptChanges = savesAsTextPrompt
     ? hasUnsavedTextPromptChanges
     : hasUnsavedChatPromptChanges;
@@ -586,9 +566,7 @@ const PlaygroundPrompt = ({
             configs={configs}
             onChange={handleUpdateConfig}
             openAiPipelineMode={openAiPipelineMode}
-            unsupportedParams={
-              isBackendRun ? BACKEND_RUN_UNSUPPORTED_PARAMS : undefined
-            }
+            unsupportedParams={isBackendRun ? BACKEND_RUN_UNSUPPORTED_PARAMS : undefined}
             size="icon-2xs"
             variant="ghost"
           />
@@ -606,17 +584,12 @@ const PlaygroundPrompt = ({
               name={chatPromptData?.name}
               templateStructure={PROMPT_TEMPLATE_STRUCTURE.CHAT}
               versionLabel={chatPromptVersionLabel}
-              versionTags={
-                chatPromptVersionData?.tags ??
-                chatPromptData?.latest_version?.tags
-              }
+              versionTags={chatPromptVersionData?.tags ?? chatPromptData?.latest_version?.tags}
               versionEnvironments={
-                chatPromptVersionData?.environments ??
-                chatPromptData?.latest_version?.environments
+                chatPromptVersionData?.environments ?? chatPromptData?.latest_version?.environments
               }
               hasUnsavedChanges={
-                (canEditPrompts || canCreatePrompts) &&
-                hasUnsavedChatPromptChanges
+                (canEditPrompts || canCreatePrompts) && hasUnsavedChatPromptChanges
               }
               onClear={() => handleImportChatPrompt(undefined, undefined)}
             />
@@ -645,11 +618,7 @@ const PlaygroundPrompt = ({
                 trigger={
                   <div>
                     <TooltipWrapper content={PROMPT_LOAD_TOOLTIP}>
-                      <Button
-                        variant="minimal"
-                        size="icon-2xs"
-                        data-testid="load-prompt-button"
-                      >
+                      <Button variant="minimal" size="icon-2xs" data-testid="load-prompt-button">
                         <FileTerminal />
                       </Button>
                     </TooltipWrapper>
@@ -687,11 +656,7 @@ const PlaygroundPrompt = ({
 
             {promptCount > 1 && (
               <TooltipWrapper content="Remove prompt">
-                <Button
-                  variant="minimal"
-                  size="icon-2xs"
-                  onClick={() => deletePrompt(promptId)}
-                >
+                <Button variant="minimal" size="icon-2xs" onClick={() => deletePrompt(promptId)}>
                   <Trash />
                 </Button>
               </TooltipWrapper>
@@ -710,6 +675,43 @@ const PlaygroundPrompt = ({
           </div>
         </div>
       </div>
+
+      {(promptTemplateMetrics.variables.length > 0 || promptTemplateMetrics.totalChars > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-4 py-1.5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {promptTemplateMetrics.variables.length > 0 ? (
+              promptTemplateMetrics.variables.map((variableName) => {
+                const isMapped =
+                  promptVariablesArray.length === 0 || promptVariablesArray.includes(variableName);
+                return (
+                  <span
+                    key={variableName}
+                    className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                      isMapped
+                        ? "border-primary/25 bg-primary/10 text-primary"
+                        : "border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    }`}
+                    title={
+                      isMapped ? "Template variable" : "Variable not found in selected dataset"
+                    }
+                  >
+                    {`{{${variableName}}}`}
+                  </span>
+                );
+              })
+            ) : (
+              <span className="text-muted-slate">No template variables</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-muted-slate tabular-nums">
+            <span>
+              {messages.length} {messages.length === 1 ? "msg" : "msgs"}
+            </span>
+            <span>·</span>
+            <span>~{promptTemplateMetrics.approxTokens} est. tok</span>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto p-4" data-scroll-container>
         <LLMPromptMessages

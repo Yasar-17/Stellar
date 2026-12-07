@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/ui/resizable";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/ui/resizable";
 
 import { DatasetItem, ExperimentItem } from "@/types/datasets";
 import CompareExperimentsViewer from "@/v2/pages/CompareExperimentsPage/CompareExperimentsPanel/CompareExperimentsViewer";
@@ -17,24 +13,18 @@ interface DataTabProps {
   datasetItemId?: string;
 }
 
-const DataTab = ({
-  data,
-  experimentItems,
-  openTrace,
-  datasetItemId,
-}: DataTabProps) => {
+const DataTab = ({ data, experimentItems, openTrace, datasetItemId }: DataTabProps) => {
+  const baselineOutput = experimentItems[0]?.output;
+
   const renderExperimentsSection = () => {
     return experimentItems.map((experimentItem, idx) => (
       <React.Fragment key={idx}>
-        <ResizablePanel
-          order={idx + 1}
-          className="min-w-72"
-          style={{ overflow: "unset" }}
-        >
+        <ResizablePanel order={idx + 1} className="min-w-72" style={{ overflow: "unset" }}>
           <CompareExperimentsViewer
             experimentItem={experimentItem}
             openTrace={openTrace}
             sectionIdx={idx}
+            baselineOutput={idx > 0 ? baselineOutput : undefined}
           />
         </ResizablePanel>
 

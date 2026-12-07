@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import sortBy from "lodash/sortBy";
 import isFunction from "lodash/isFunction";
-import { Braces, FlaskConical, ListTree, MessagesSquare } from "lucide-react";
+import { diffWords } from "diff";
+import { Braces, FlaskConical, GitCompare, ListTree, MessagesSquare } from "lucide-react";
 
 import SyntaxHighlighter from "@/shared/SyntaxHighlighter/SyntaxHighlighter";
 import AttachmentsList from "@/v2/pages-shared/traces/TraceDetailsPanel/TraceDataViewer/AttachmentsList";
@@ -31,11 +32,15 @@ type CompareExperimentsViewerProps = {
   experimentItem: ExperimentItem;
   openTrace: OnChangeFn<string>;
   sectionIdx: number;
+  baselineOutput?: object;
 };
 
-const CompareExperimentsViewer: React.FunctionComponent<
-  CompareExperimentsViewerProps
-> = ({ experimentItem, openTrace, sectionIdx }) => {
+const CompareExperimentsViewer: React.FunctionComponent<CompareExperimentsViewerProps> = ({
+  experimentItem,
+  openTrace,
+  sectionIdx,
+  baselineOutput,
+}) => {
   const isTraceExist = traceExist(experimentItem);
   const isTraceVisible = traceVisible(experimentItem);
   const experimentId = experimentItem.experiment_id;
@@ -65,19 +70,14 @@ const CompareExperimentsViewer: React.FunctionComponent<
   // Extracted in one pass so input and output media share one placeholder
   // numbering: separate passes both start at [image_0], and the provider would
   // then resolve the output's [image_0] to the input's picture.
-  const {
-    media: inputAndOutputMedia,
-    transformedOutput: transformedInputAndOutput,
-  } = useExperimentItemMedia({ output: inputAndOutput });
+  const { media: inputAndOutputMedia, transformedOutput: transformedInputAndOutput } =
+    useExperimentItemMedia({ output: inputAndOutput });
 
   const { input: messagesInput, output: messagesOutput } =
     transformedInputAndOutput as typeof inputAndOutput;
 
   const messagesMedia = useMemo(
-    () => [
-      ...inputAndOutputMedia,
-      ...media.filter((item) => item.source === "attachment"),
-    ],
+    () => [...inputAndOutputMedia, ...media.filter((item) => item.source === "attachment")],
     [inputAndOutputMedia, media],
   );
 
@@ -100,11 +100,7 @@ const CompareExperimentsViewer: React.FunctionComponent<
   );
 
   const feedbackScores: TraceFeedbackScore[] = useMemo(
-    () =>
-      sortBy(
-        (trace ? trace.feedback_scores : experimentItem.feedback_scores) || [],
-        "name",
-      ),
+    () => sortBy((trace ? trace.feedback_scores : experimentItem.feedback_scores) || [], "name"),
     [trace, experimentItem.feedback_scores],
   );
 
@@ -121,20 +117,40 @@ const CompareExperimentsViewer: React.FunctionComponent<
     () => outputRendersAsMessages(messagesOutput),
     [messagesOutput],
   );
-  const hiddenOutputKeys = useMemo(
-    () => getHiddenOutputKeys(messagesOutput),
-    [messagesOutput],
-  );
+  const hiddenOutputKeys = useMemo(() => getHiddenOutputKeys(messagesOutput), [messagesOutput]);
 
   // Scoped to the item because columns are reused across rows: a plain boolean
   // would open every following row in raw mode too.
   const [rawOutputItemId, setRawOutputItemId] = useState<string | null>(null);
+  const [diffModeItemId, setDiffModeItemId] = useState<string | null>(null);
   const showRawOutput = rawOutputItemId === experimentItem.id;
+  const showDiffMode = diffModeItemId === experimentItem.id;
 
   const outputText = useMemo(
     () => JSON.stringify(experimentItem.output, null, 2),
     [experimentItem.output],
   );
+
+  const baselineOutputText = useMemo(
+    () => (baselineOutput ? JSON.stringify(baselineOutput, null, 2) : null),
+    [baselineOutput],
+  );
+
+  const hasOutputChanged =
+    sectionIdx > 0 && baselineOutputText !== null && baselineOutputText !== outputText;
+
+  const wordDiff = useMemo(() => {
+    if (!showDiffMode || baselineOutputText === null) return null;
+    const parts = diffWords(baselineOutputText, outputText);
+    let added = 0;
+    let removed = 0;
+    parts.forEach((part) => {
+      const tokens = part.value.trim().split(/\s+/).filter(Boolean).length;
+      if (part.added) added += tokens;
+      else if (part.removed) removed += tokens;
+    });
+    return { parts, added, removed };
+  }, [showDiffMode, baselineOutputText, outputText]);
 
   const onExpandClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -160,23 +176,95 @@ const CompareExperimentsViewer: React.FunctionComponent<
       return null;
     }
 
-    const rawToggleLabel = showRawOutput
-      ? "Show as messages"
-      : "Show raw output";
+    const rawToggleLabel = showRawOutput ? "Show as messages" : "Show raw output";
     const rawToggle = (
       <TooltipWrapper content={rawToggleLabel}>
         <Button
           variant="outline"
           size="icon-2xs"
           aria-label={rawToggleLabel}
-          onClick={() =>
-            setRawOutputItemId(showRawOutput ? null : experimentItem.id)
-          }
+          onClick={() => setRawOutputItemId(showRawOutput ? null : experimentItem.id)}
         >
           {showRawOutput ? <MessagesSquare /> : <Braces />}
         </Button>
       </TooltipWrapper>
     );
+
+    const diffToggleLabel = showDiffMode ? "Hide baseline diff" : "Diff vs Baseline";
+    const diffToggle = hasOutputChanged ? (
+      <TooltipWrapper content={diffToggleLabel}>
+        <Button
+          variant={showDiffMode ? "secondary" : "outline"}
+          size="2xs"
+          aria-label={diffToggleLabel}
+          onClick={() => setDiffModeItemId(showDiffMode ? null : experimentItem.id)}
+        >
+          <GitCompare className="mr-1 size-3" />
+          Diff
+        </Button>
+      </TooltipWrapper>
+    ) : null;
+
+    if (showDiffMode && wordDiff) {
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <GitCompare className="size-3.5 text-primary" />
+              Word diff vs Baseline
+            </span>
+            <div className="flex items-center gap-1.5">
+              {diffToggle}
+              {rawToggle}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border/80 bg-background/95 p-3 font-mono text-xs leading-relaxed">
+            <div className="mb-2 flex items-center gap-2 border-b border-border/60 pb-1.5 text-[11px] tabular-nums">
+              <span
+                className="rounded px-1.5 py-0.5 font-medium"
+                style={{
+                  backgroundColor: "var(--diff-added-bg)",
+                  color: "var(--diff-added-text)",
+                }}
+              >
+                +{wordDiff.added} added
+              </span>
+              <span
+                className="rounded px-1.5 py-0.5 font-medium"
+                style={{
+                  backgroundColor: "var(--diff-removed-bg)",
+                  color: "var(--diff-removed-text)",
+                }}
+              >
+                -{wordDiff.removed} removed
+              </span>
+            </div>
+            <pre className="whitespace-pre-wrap break-words">
+              {wordDiff.parts.map((part, index) => (
+                <span
+                  key={index}
+                  className={part.removed ? "line-through opacity-85" : undefined}
+                  style={{
+                    backgroundColor: part.added
+                      ? "var(--diff-added-bg)"
+                      : part.removed
+                        ? "var(--diff-removed-bg)"
+                        : undefined,
+                    color: part.added
+                      ? "var(--diff-added-text)"
+                      : part.removed
+                        ? "var(--diff-removed-text)"
+                        : undefined,
+                  }}
+                >
+                  {part.value}
+                </span>
+              ))}
+            </pre>
+          </div>
+        </div>
+      );
+    }
 
     if (!rendersAsMessages || showRawOutput) {
       // The raw view skips prettifying, which would show only the message text
@@ -206,13 +294,16 @@ const CompareExperimentsViewer: React.FunctionComponent<
         highlighter
       );
 
-      if (!rendersAsMessages) {
+      if (!rendersAsMessages && !diffToggle) {
         return content;
       }
 
       return (
         <div className="flex flex-col">
-          <div className="flex justify-end pb-1">{rawToggle}</div>
+          <div className="flex items-center justify-end gap-1.5 pb-1">
+            {diffToggle}
+            {rendersAsMessages && rawToggle}
+          </div>
           {content}
         </div>
       );
@@ -223,9 +314,7 @@ const CompareExperimentsViewer: React.FunctionComponent<
         <div className="flex flex-col gap-2">
           {/* Same list as the provider: the text is numbered across input and
               output, so the output-only list would mislabel the thumbnails. */}
-          {messagesMedia.length > 0 && (
-            <AttachmentsList media={messagesMedia} />
-          )}
+          {messagesMedia.length > 0 && <AttachmentsList media={messagesMedia} />}
           <ExperimentMessagesViewer
             key={experimentItem.id}
             input={messagesInput}
@@ -233,6 +322,7 @@ const CompareExperimentsViewer: React.FunctionComponent<
             hiddenOutputKeys={hiddenOutputKeys}
             actions={
               <>
+                {diffToggle}
                 {rawToggle}
                 <CopyButton
                   text={outputText}
@@ -260,12 +350,7 @@ const CompareExperimentsViewer: React.FunctionComponent<
         </TooltipWrapper>
         {isTraceExist && isTraceVisible && (
           <TooltipWrapper content="Click to open original trace">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onExpandClick}
-              className="shrink-0"
-            >
+            <Button size="sm" variant="outline" onClick={onExpandClick} className="shrink-0">
               <ListTree className="mr-2 size-4 shrink-0" />
               Trace
             </Button>

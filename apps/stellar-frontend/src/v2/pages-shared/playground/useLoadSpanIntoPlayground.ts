@@ -35,6 +35,13 @@ function useLoadSpanIntoPlayground() {
       const messages = getSpanPlaygroundMessages(span);
       if (messages.length === 0) return;
 
+      const originalOutput =
+        typeof span.output === "string"
+          ? span.output
+          : span.output && Object.keys(span.output).length > 0
+            ? JSON.stringify(span.output, null, 2)
+            : null;
+
       loadPlayground({
         promptContent: JSON.stringify(messages.map(escapePlaygroundMessage)),
         templateStructure: PROMPT_TEMPLATE_STRUCTURE.CHAT,
@@ -42,6 +49,17 @@ function useLoadSpanIntoPlayground() {
         // when a configured provider offers it in the model dropdown.
         preferredModel: span.model as PROVIDER_MODEL_TYPE | undefined,
         preferredProvider: getProviderKey(span.provider),
+        traceSource: {
+          spanId: span.id,
+          traceId: span.trace_id,
+          spanName: span.name,
+          model: span.model,
+          provider: span.provider,
+          originalOutput,
+          durationMs: span.duration,
+          totalCost: span.total_estimated_cost,
+          hydratedAt: Date.now(),
+        },
       });
 
       if (hasSkippedMedia(span)) {

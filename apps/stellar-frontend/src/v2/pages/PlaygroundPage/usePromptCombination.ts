@@ -40,12 +40,8 @@ export interface PromptCombination {
 
 const EMPTY_TEMPLATE_CONTEXT = {};
 
-const transformMessageIntoProviderMessage = (
-  message: LLMMessage,
-): ProviderMessageType => {
-  const messageTags = getPromptMustacheTags(
-    getTextFromMessageContent(message.content),
-  );
+const transformMessageIntoProviderMessage = (message: LLMMessage): ProviderMessageType => {
+  const messageTags = getPromptMustacheTags(getTextFromMessageContent(message.content));
 
   if (messageTags.length > 0) {
     throw new Error(`${messageTags.join(", ")} not defined`);
@@ -128,11 +124,7 @@ const transformMessageIntoProviderMessage = (
 interface UsePromptCombinationArgs {
   workspaceName: string;
   selectedRuleIds: string[] | null;
-  addAbortController: (
-    key: string,
-    value: AbortController,
-    promptId: string,
-  ) => void;
+  addAbortController: (key: string, value: AbortController, promptId: string) => void;
   deleteAbortController: (key: string) => void;
   throttlingSeconds: number;
   openAiPipelineMode?: OpenAiPipelineMode;
@@ -167,10 +159,7 @@ const usePromptCombination = ({
   }, [promptMap, promptIds]);
 
   const processCombination = useCallback(
-    async (
-      { prompt, experimentName }: PromptCombination,
-      logProcessor: LogProcessor,
-    ) => {
+    async ({ prompt, experimentName }: PromptCombination, logProcessor: LogProcessor) => {
       if (!usePlaygroundStore.getState().isRunningMap[prompt.id]) {
         return;
       }
@@ -189,22 +178,23 @@ const usePromptCombination = ({
         });
 
         const messagesToSend = dropEmptySystemMessages(prompt.messages);
-        const providerMessages = messagesToSend.map((m) =>
-          transformMessageIntoProviderMessage(m),
-        );
+        const providerMessages = messagesToSend.map((m) => transformMessageIntoProviderMessage(m));
 
         // Single source of truth shared with the execute path: includes the
         // CHAT prompt version (loadedChatPromptVersionId) that the old
         // message-only collection silently dropped — the root cause of
         // OPIK-6838 #1 (empty "Prompt commit" column) and #3 (dataset
         // experiments missing from the prompt's Experiments tab).
-        const promptLibraryVersions = collectPromptVersionRefs(prompt).map(
-          (ref) => ({ id: ref.id }),
-        );
+        const promptLibraryVersions = collectPromptVersionRefs(prompt).map((ref) => ({
+          id: ref.id,
+        }));
 
         // Calculate prompt library metadata at execution time
         // This checks React Query cache to determine if prompt is unchanged from library
         const promptLibraryMetadata = await hydratePromptMetadata(prompt);
+
+        const streamStartedAt = performance.now();
+        let measuredTtftMs: number | undefined;
 
         const run = await runStreaming({
           model: prompt.model,
@@ -214,28 +204,56 @@ const usePromptCombination = ({
           provider: prompt.provider,
           signal: controller.signal,
           onAddChunk: (o) => {
+            const now = performance.now();
+            if (measuredTtftMs === undefined && o.length > 0) {
+              measuredTtftMs = Math.max(1, Math.round(now - streamStartedAt));
+            }
             updateOutput(prompt.id, {
               value: o,
+              usage: {
+                duration: (now - streamStartedAt) / 1000,
+                ttftMs: measuredTtftMs,
+                model: prompt.model || "",
+                provider: prompt.provider || "",
+              },
             });
           },
         });
 
         const duration =
           run.startTime && run.endTime
-            ? (new Date(run.endTime).getTime() -
-                new Date(run.startTime).getTime()) /
-              1000
+            ? (new Date(run.endTime).getTime() - new Date(run.startTime).getTime()) / 1000
             : undefined;
 
-        const totalTokens = isNumber(run.usage?.total_tokens)
-          ? run.usage.total_tokens
+        const promptTokens = isNumber(run.usage?.prompt_tokens)
+          ? run.usage.prompt_tokens
           : undefined;
+
+        const completionTokens = isNumber(run.usage?.completion_tokens)
+          ? run.usage.completion_tokens
+          : undefined;
+
+        const totalTokens = isNumber(run.usage?.total_tokens) ? run.usage.total_tokens : undefined;
+
+        const tokensForThroughput = completionTokens ?? totalTokens;
+        const decodeWindowSec =
+          duration != null && measuredTtftMs != null
+            ? Math.max(duration - measuredTtftMs / 1000, 0.05)
+            : duration;
+        const tokensPerSec =
+          tokensForThroughput != null && decodeWindowSec != null && decodeWindowSec > 0
+            ? Number((tokensForThroughput / decodeWindowSec).toFixed(1))
+            : undefined;
 
         updateOutput(prompt.id, {
           isLoading: false,
           usage: {
             duration,
             totalTokens,
+            promptTokens,
+            completionTokens,
+            ttftMs: measuredTtftMs,
+            tokensPerSec,
             model: prompt.model || "",
             provider: prompt.provider || "",
           },
@@ -263,12 +281,7 @@ const usePromptCombination = ({
           selectedRuleIds,
         });
 
-        if (
-          run.opikError ||
-          run.providerError ||
-          run.pythonProxyError ||
-          !run.result
-        ) {
+        if (run.opikError || run.providerError || run.pythonProxyError || !run.result) {
           throw new RunFailedError(
             describeRunFailure(run, {
               canTuneRequestRate: hasVisibleControls(
@@ -291,20 +304,13 @@ const usePromptCombination = ({
 
         updateOutput(prompt.id, {
           isLoading: false,
-          ...(stopped
-            ? {}
-            : { error: failure.message, errorHint: failure.hint }),
+          ...(stopped ? {} : { error: failure.message, errorHint: failure.hint }),
         });
       } finally {
         deleteAbortController(prompt.id);
 
-        if (
-          throttlingSeconds > 0 &&
-          usePlaygroundStore.getState().isRunningMap[prompt.id]
-        ) {
-          await new Promise((resolve) =>
-            setTimeout(resolve, throttlingSeconds * 1000),
-          );
+        if (throttlingSeconds > 0 && usePlaygroundStore.getState().isRunningMap[prompt.id]) {
+          await new Promise((resolve) => setTimeout(resolve, throttlingSeconds * 1000));
         }
       }
     },
