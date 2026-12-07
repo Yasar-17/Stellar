@@ -29,7 +29,7 @@ const DEFAULT_STATE: FeatureToggles = {
   [FeatureToggleKeys.EXPORT_ENABLED]: true,
   [FeatureToggleKeys.DATASET_EXPORT_ENABLED]: true,
   [FeatureToggleKeys.DEMO_DATA_ENABLED]: true,
-  [FeatureToggleKeys.OLLIE_ENABLED]: false,
+  [FeatureToggleKeys.OLLIE_ENABLED]: true,
   [FeatureToggleKeys.CUSTOM_CHARTS_ENABLED_FOR_WORKSPACE]: true,
   // Matches the backend default, so a backend that omits the key keeps Diagnostics as-is.
   [FeatureToggleKeys.AGENT_INSIGHTS_ENABLED]: true,
@@ -60,15 +60,12 @@ const initialState: FeatureTogglesState = {
   defaultPageSize: DEFAULT_PAGE_SIZE_FALLBACK,
 };
 
-const FeatureTogglesProviderContext =
-  createContext<FeatureTogglesState>(initialState);
+const FeatureTogglesProviderContext = createContext<FeatureTogglesState>(initialState);
 
 export function FeatureTogglesProvider({ children }: FeatureTogglesProps) {
   const workspaceName = useAppStore((state) => state.activeWorkspaceName);
   const [features, setFeatures] = useState<FeatureToggles>(DEFAULT_STATE);
-  const [defaultPageSize, setDefaultPageSize] = useState<number>(
-    DEFAULT_PAGE_SIZE_FALLBACK,
-  );
+  const [defaultPageSize, setDefaultPageSize] = useState<number>(DEFAULT_PAGE_SIZE_FALLBACK);
   const { data } = useFeatureToggle({
     workspaceName,
   });
@@ -90,12 +87,7 @@ export function FeatureTogglesProvider({ children }: FeatureTogglesProps) {
       // malformed values fall through to the fallback so a misconfigured
       // deployment can't poison the UI.
       const raw = data.default_page_size;
-      if (
-        typeof raw === "number" &&
-        Number.isInteger(raw) &&
-        raw >= 5 &&
-        raw <= 100
-      ) {
+      if (typeof raw === "number" && Number.isInteger(raw) && raw >= 5 && raw <= 100) {
         setDefaultPageSize(raw);
       }
     }
@@ -121,9 +113,7 @@ export const useIsFeatureEnabled = (feature: FeatureToggleKeys) => {
   const context = useContext(FeatureTogglesProviderContext);
 
   if (context === undefined)
-    throw new Error(
-      "useIsFeatureEnabled must be used within a FeatureTogglesProvider",
-    );
+    throw new Error("useIsFeatureEnabled must be used within a FeatureTogglesProvider");
 
   return context.isFeatureEnabled(feature);
 };
@@ -132,9 +122,7 @@ export const useDefaultPageSize = () => {
   const context = useContext(FeatureTogglesProviderContext);
 
   if (context === undefined)
-    throw new Error(
-      "useDefaultPageSize must be used within a FeatureTogglesProvider",
-    );
+    throw new Error("useDefaultPageSize must be used within a FeatureTogglesProvider");
 
   return context.defaultPageSize;
 };

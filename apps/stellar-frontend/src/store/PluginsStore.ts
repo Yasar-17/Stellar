@@ -24,13 +24,7 @@ type CollaboratorsTabTriggerProps = {
 
 type BillingLinkProps = {
   label?: string;
-  variant?:
-    | "inline"
-    | "action"
-    | "popover"
-    | "external"
-    | "menu"
-    | "button";
+  variant?: "inline" | "action" | "popover" | "external" | "menu" | "button";
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">;
 
 type PluginStore = {
@@ -63,12 +57,8 @@ type PluginStore = {
   UpgradeButton: React.ComponentType | null;
   BillingLink: React.ComponentType<BillingLinkProps> | null;
   sendOnboardingEmail: ((email: string) => Promise<void>) | null;
-  getOllieCredits:
-    | ((workspaceName: string, signal?: AbortSignal) => Promise<boolean>)
-    | null;
-  getGuardrailsEnabled:
-    | ((workspaceName: string, signal?: AbortSignal) => Promise<boolean>)
-    | null;
+  getOllieCredits: ((workspaceName: string, signal?: AbortSignal) => Promise<boolean>) | null;
+  getGuardrailsEnabled: ((workspaceName: string, signal?: AbortSignal) => Promise<boolean>) | null;
   init: unknown;
   collectRoutes: (parents: PluginRouteParents) => AnyRoute[];
   sidebarSections: PluginSidebarSection[];
@@ -110,7 +100,14 @@ const ACTIVE_PLUGINS = (() => {
       .map((name) => name.trim())
       .filter(Boolean);
   }
-  return [import.meta.env.MODE];
+  const modeFolder = import.meta.env.MODE;
+  const availableFolders = new Set(
+    Object.keys(import.meta.glob("../plugins/*/*.tsx")).map((path) => path.split("/")[2]),
+  );
+  if (availableFolders.has(modeFolder)) {
+    return [modeFolder];
+  }
+  return availableFolders.has("development") ? ["development"] : [];
 })();
 
 const manifestModules = import.meta.glob("../plugins/*/manifest.ts", {
@@ -153,8 +150,7 @@ const usePluginsStore = create<PluginStore>((set) => ({
   sidebarSections: ACTIVE_MANIFESTS.map((manifest) => manifest.sidebar).filter(
     (sidebar): sidebar is PluginSidebarSection => Boolean(sidebar),
   ),
-  hasPlugin: (name) =>
-    ACTIVE_MANIFESTS.some((manifest) => manifest.name === name),
+  hasPlugin: (name) => ACTIVE_MANIFESTS.some((manifest) => manifest.name === name),
   setupPlugins: async () => {
     if (ACTIVE_PLUGINS.length === 0) {
       return set({ WorkspacePreloader });
@@ -165,9 +161,7 @@ const usePluginsStore = create<PluginStore>((set) => ({
         PLUGIN_NAMES.map(async (pluginName) => {
           try {
             // dynamic import does not support alias
-            const plugin = await import(
-              `../plugins/${folderName}/${pluginName}.tsx`
-            );
+            const plugin = await import(`../plugins/${folderName}/${pluginName}.tsx`);
 
             if (plugin.default) {
               set({ [pluginName]: plugin.default });
