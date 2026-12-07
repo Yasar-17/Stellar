@@ -30,7 +30,28 @@ public class AuthenticationConfig {
     private boolean enabled;
 
     @Valid @JsonProperty
+    @Builder.Default
+    private String mode = "local";
+
+    @Valid @JsonProperty
+    @Builder.Default
+    private boolean requireAuth = false;
+
+    @Valid @JsonProperty
+    @Builder.Default
+    private String jwtSecret = "stellar-local-jwt-secret-change-in-production-2026";
+
+    @Valid @JsonProperty
+    @Builder.Default
+    private int sessionTtlHours = 168;
+
+    @Valid @JsonProperty
     private int apiKeyResolutionCacheTTLInSec;
+
+    @JsonIgnore
+    public boolean isLocalMode() {
+        return "local".equalsIgnoreCase(mode);
+    }
 
     @Valid @JsonProperty
     private UrlConfig reactService;

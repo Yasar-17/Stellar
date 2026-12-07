@@ -2,13 +2,12 @@ import React from "react";
 import { useActiveProjectId } from "@/store/AppStore";
 import usePluginsStore from "@/store/PluginsStore";
 import { Separator } from "@/ui/separator";
-import SidebarMenuItem, {
-  MenuItem,
-} from "@/v2/layout/SideBar/MenuItem/SidebarMenuItem";
+import SidebarMenuItem, { MenuItem } from "@/v2/layout/SideBar/MenuItem/SidebarMenuItem";
 import getMenuItems from "@/v2/layout/SideBar/helpers/getMenuItems";
 import { usePermissions } from "@/contexts/PermissionsContext";
 import { useIsFeatureEnabled } from "@/contexts/feature-toggles-provider";
 import { FeatureToggleKeys } from "@/types/feature-toggles";
+import { useCurrentUserRole } from "@/store/AuthSessionStore";
 import { cn } from "@/lib/utils";
 
 interface SideBarMenuItemsProps {
@@ -19,12 +18,9 @@ const SideBarMenuItems: React.FC<SideBarMenuItemsProps> = ({ expanded }) => {
   const activeProjectId = useActiveProjectId();
   const AssistantSidebar = usePluginsStore((state) => state.AssistantSidebar);
   const ollieEnabled = useIsFeatureEnabled(FeatureToggleKeys.OLLIE_ENABLED);
-  const agentInsightsEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.AGENT_INSIGHTS_ENABLED,
-  );
-  const projectHomepageEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.PROJECT_HOMEPAGE_ENABLED,
-  );
+  const userRole = useCurrentUserRole();
+  const agentInsightsEnabled = useIsFeatureEnabled(FeatureToggleKeys.AGENT_INSIGHTS_ENABLED);
+  const projectHomepageEnabled = useIsFeatureEnabled(FeatureToggleKeys.PROJECT_HOMEPAGE_ENABLED);
   const topicsEnabled = useIsFeatureEnabled(FeatureToggleKeys.TOPICS_ENABLED);
   const {
     permissions: {
@@ -58,14 +54,22 @@ const SideBarMenuItems: React.FC<SideBarMenuItemsProps> = ({ expanded }) => {
   });
 
   const renderItems = (items: MenuItem[]) => {
-    return items.map((item) => (
-      <SidebarMenuItem key={item.id} item={item} expanded={expanded} />
-    ));
+    return items.map((item) => <SidebarMenuItem key={item.id} item={item} expanded={expanded} />);
   };
+
+  const visibleMenuGroups =
+    userRole === "ANNOTATOR"
+      ? menuItems
+          .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => item.id === "annotation_queues"),
+          }))
+          .filter((group) => group.items.length > 0)
+      : menuItems;
 
   return (
     <>
-      {menuItems.map((menuGroup, index) => (
+      {visibleMenuGroups.map((menuGroup, index) => (
         <li key={menuGroup.id} className={expanded ? "pb-3" : "pb-1"}>
           {menuGroup.label &&
             (expanded ? (
@@ -73,16 +77,9 @@ const SideBarMenuItems: React.FC<SideBarMenuItemsProps> = ({ expanded }) => {
                 {menuGroup.label}
               </div>
             ) : (
-              <div className="py-1">
-                {index > 0 && <Separator className="mx-1 w-auto" />}
-              </div>
+              <div className="py-1">{index > 0 && <Separator className="mx-1 w-auto" />}</div>
             ))}
-          <ul
-            className={cn(
-              "flex flex-col text-foreground",
-              !expanded && "gap-1",
-            )}
-          >
+          <ul className={cn("flex flex-col text-foreground", !expanded && "gap-1")}>
             {renderItems(menuGroup.items)}
           </ul>
         </li>

@@ -7,6 +7,7 @@ import ScoresContent from "@/v2/pages-shared/annotation-queues/ScoresContent";
 import SMEFlowLayout from "../SMEFlowLayout";
 import ReturnToAnnotationQueueButton from "../ReturnToAnnotationQueueButton";
 import { useSMEFlow } from "../SMEFlowContext";
+import CalibrationAgreementCard from "../CalibrationAgreementCard";
 
 const GetStartedView: React.FC = () => {
   const {
@@ -32,8 +33,8 @@ const GetStartedView: React.FC = () => {
             Welcome to {annotationQueue?.name ?? "opik annotation"}
           </h1>
           <div className="comet-body-s mt-2 text-muted-slate">
-            You&apos;ve been invited to review examples of AI responses in this
-            queue and share your feedback.
+            You&apos;ve been invited to review examples of AI responses in this queue and share your
+            feedback.
           </div>
         </>
       }
@@ -46,9 +47,7 @@ const GetStartedView: React.FC = () => {
                 {processedCount > 0 ? "Resume annotating" : "Start annotating"}
               </Button>
             ) : allItemsCompleted ? (
-              <Button onClick={handleReviewAnnotations}>
-                Review annotations
-              </Button>
+              <Button onClick={handleReviewAnnotations}>Review annotations</Button>
             ) : null}
           </div>
         </>
@@ -59,8 +58,8 @@ const GetStartedView: React.FC = () => {
           <Alert variant="destructive">
             <AlertCircle className="size-4" />
             <AlertDescription>
-              All items in this annotation queue have already been processed and
-              do not require additional annotation.
+              All items in this annotation queue have already been processed and do not require
+              additional annotation.
             </AlertDescription>
           </Alert>
         )}
@@ -71,11 +70,12 @@ const GetStartedView: React.FC = () => {
         <div>
           <h2 className="comet-title-l mb-1">Feedback options</h2>
           <div className="comet-body-s mb-4 text-muted-slate">
-            Here are the types of feedback you can give when reviewing
-            responses, along with the possible values for each.
+            Here are the types of feedback you can give when reviewing responses, along with the
+            possible values for each.
           </div>
           <ScoresContent annotationQueue={annotationQueue} />
         </div>
+        <CalibrationAgreementCard />
       </div>
     </SMEFlowLayout>
   );

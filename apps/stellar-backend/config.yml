@@ -549,11 +549,21 @@ openTelemetry:
   # Description: how long it takes to expire non-used keys
   ttl: ${OTEL_TTL_INTERVAL:-3h}
 
-# Authentication configuration. This is not enabled by default for open source installations.
+# Authentication configuration. Stellar enables self-hosted local auth & RBAC by default.
 authentication:
-  # Default: false
+  # Default: true
   # Description: Whether or not to enable authentication
-  enabled: ${AUTH_ENABLED:-false}
+  enabled: ${AUTH_ENABLED:-true}
+  # Default: local
+  # Description: Authentication mode ("local" for MySQL/JWT/BCrypt or "remote" for reactService)
+  mode: ${AUTH_MODE:-local}
+  # Default: false
+  # Description: Require strict JWT/API-Key auth for every private API/proxy request
+  requireAuth: ${AUTH_REQUIRE_AUTH:-false}
+  # Description: HMAC-SHA256 signing secret for local session JWT cookies
+  jwtSecret: ${AUTH_JWT_SECRET:-stellar-local-jwt-secret-change-in-production-2026}
+  # Description: Local JWT session cookie lifetime in hours
+  sessionTtlHours: ${AUTH_SESSION_TTL_HOURS:-168}
   # Default: 5
   # Description: API key resolution cache TTL (seconds). Setting this value to 0 means no caching.
   apiKeyResolutionCacheTTLInSec: ${AUTH_API_KEY_RESOLUTION_CACHE_TTL_IN_SEC:-5}

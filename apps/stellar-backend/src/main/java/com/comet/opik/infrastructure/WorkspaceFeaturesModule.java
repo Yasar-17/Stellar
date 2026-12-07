@@ -29,7 +29,7 @@ public class WorkspaceFeaturesModule extends DropwizardAwareModule<OpikConfigura
             @NonNull RetriableHttpClient retriableHttpClient,
             @NonNull RedissonReactiveClient redissonClient) {
 
-        if (!authentication.isEnabled()) {
+        if (!authentication.isEnabled() || authentication.isLocalMode()) {
             return new LocalWorkspaceFeaturesService();
         }
 

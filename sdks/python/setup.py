@@ -160,7 +160,10 @@ setup(
         "pytest11": [
             "opik = opik.plugins.pytest.hooks",
         ],
-        "console_scripts": ["opik = opik.cli:cli"],
+        "console_scripts": [
+            "opik = opik.cli:cli",
+            "stellar-gate = opik.cli.gate:gate",
+        ],
     },
     keywords="opik",
     name="opik",

@@ -7,6 +7,7 @@ import FeedbackDefinitionsTab from "@/v2/pages/ConfigurationPage/FeedbackDefinit
 import EnvironmentsTab from "@/v2/pages/ConfigurationPage/EnvironmentsTab/EnvironmentsTab";
 import WorkspacePreferencesTab from "./WorkspacePreferencesTab/WorkspacePreferencesTab";
 import CostCenterTab from "./CostCenterTab/CostCenterTab";
+import ApiKeysTab from "./ApiKeysTab/ApiKeysTab";
 import { CONFIGURATION_TABS } from "@/v2/constants/configuration";
 import { useIsFeatureEnabled } from "@/contexts/feature-toggles-provider";
 import { FeatureToggleKeys } from "@/types/feature-toggles";
@@ -17,13 +18,9 @@ const DEFAULT_TAB = CONFIGURATION_TABS.FEEDBACK_DEFINITIONS;
 const ConfigurationPage = () => {
   const [tab, setTab] = useQueryParam("tab", StringParam);
 
-  const CollaboratorsTabTrigger = usePluginsStore(
-    (state) => state.CollaboratorsTabTrigger,
-  );
+  const CollaboratorsTabTrigger = usePluginsStore((state) => state.CollaboratorsTabTrigger);
   const CollaboratorsTab = usePluginsStore((state) => state.CollaboratorsTab);
-  const isModelPricesEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.MODEL_PRICES_ENABLED,
-  );
+  const isModelPricesEnabled = useIsFeatureEnabled(FeatureToggleKeys.MODEL_PRICES_ENABLED);
 
   useEffect(() => {
     if (!tab) {
@@ -34,9 +31,7 @@ const ConfigurationPage = () => {
   // Fall back at render time instead of rewriting the URL: toggles read false until they load, so a redirect would
   // drop a valid ?tab=cost-center link on every page load.
   const visibleTab =
-    tab === CONFIGURATION_TABS.COST_CENTER && !isModelPricesEnabled
-      ? DEFAULT_TAB
-      : tab;
+    tab === CONFIGURATION_TABS.COST_CENTER && !isModelPricesEnabled ? DEFAULT_TAB : tab;
 
   return (
     <div className="pt-5">
@@ -45,22 +40,13 @@ const ConfigurationPage = () => {
       <div className="mt-6">
         <Tabs value={visibleTab ?? DEFAULT_TAB} onValueChange={setTab}>
           <TabsList variant="underline">
-            <TabsTrigger
-              variant="underline"
-              value={CONFIGURATION_TABS.FEEDBACK_DEFINITIONS}
-            >
+            <TabsTrigger variant="underline" value={CONFIGURATION_TABS.FEEDBACK_DEFINITIONS}>
               Feedback definitions
             </TabsTrigger>
-            <TabsTrigger
-              variant="underline"
-              value={CONFIGURATION_TABS.ENVIRONMENTS}
-            >
+            <TabsTrigger variant="underline" value={CONFIGURATION_TABS.ENVIRONMENTS}>
               Environments
             </TabsTrigger>
-            <TabsTrigger
-              variant="underline"
-              value={CONFIGURATION_TABS.AI_PROVIDER}
-            >
+            <TabsTrigger variant="underline" value={CONFIGURATION_TABS.AI_PROVIDER}>
               AI Providers
             </TabsTrigger>
             {isModelPricesEnabled && (
@@ -75,11 +61,11 @@ const ConfigurationPage = () => {
                 </Tag>
               </TabsTrigger>
             )}
-            <TabsTrigger
-              variant="underline"
-              value={CONFIGURATION_TABS.WORKSPACE_PREFERENCES}
-            >
+            <TabsTrigger variant="underline" value={CONFIGURATION_TABS.WORKSPACE_PREFERENCES}>
               Workspace preferences
+            </TabsTrigger>
+            <TabsTrigger variant="underline" value={CONFIGURATION_TABS.API_KEYS}>
+              API keys
             </TabsTrigger>
             {CollaboratorsTabTrigger && CollaboratorsTab && (
               <CollaboratorsTabTrigger value={CONFIGURATION_TABS.MEMBERS} />
@@ -106,6 +92,10 @@ const ConfigurationPage = () => {
 
           <TabsContent value={CONFIGURATION_TABS.WORKSPACE_PREFERENCES}>
             <WorkspacePreferencesTab />
+          </TabsContent>
+
+          <TabsContent value={CONFIGURATION_TABS.API_KEYS}>
+            <ApiKeysTab />
           </TabsContent>
 
           {CollaboratorsTabTrigger && CollaboratorsTab && (

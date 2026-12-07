@@ -4,5 +4,6 @@ export enum CONFIGURATION_TABS {
   AI_PROVIDER = "ai-provider",
   WORKSPACE_PREFERENCES = "workspace-preferences",
   COST_CENTER = "cost-center",
+  API_KEYS = "api-keys",
   MEMBERS = "members",
 }

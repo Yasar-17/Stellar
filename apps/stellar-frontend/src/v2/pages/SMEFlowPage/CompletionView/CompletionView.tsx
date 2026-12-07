@@ -5,14 +5,13 @@ import { Button } from "@/ui/button";
 import SMEFlowLayout from "../SMEFlowLayout";
 import ReturnToAnnotationQueueButton from "../ReturnToAnnotationQueueButton";
 import { useSMEFlow } from "../SMEFlowContext";
+import CalibrationAgreementCard from "../CalibrationAgreementCard";
 
 interface CompletionViewProps {
   header: React.ReactNode;
 }
 
-const CompletionView: React.FunctionComponent<CompletionViewProps> = ({
-  header,
-}) => {
+const CompletionView: React.FunctionComponent<CompletionViewProps> = ({ header }) => {
   const { handleReviewAnnotations } = useSMEFlow();
 
   return (
@@ -22,8 +21,8 @@ const CompletionView: React.FunctionComponent<CompletionViewProps> = ({
         <h3 className="comet-title-l">All items completed!</h3>
         <div className="comet-body-s mt-3 text-center text-muted-slate">
           <p>
-            All annotations in this queue are complete. Your feedback has been
-            saved and will help improve our AI models.
+            All annotations in this queue are complete. Your feedback has been saved and will help
+            improve our AI models.
           </p>
           <p className="mt-2">You can close this tab.</p>
         </div>
@@ -36,6 +35,9 @@ const CompletionView: React.FunctionComponent<CompletionViewProps> = ({
             <Eye className="mr-2 size-4" />
             Review annotations
           </Button>
+        </div>
+        <div className="mx-auto mt-8 max-w-3xl">
+          <CalibrationAgreementCard />
         </div>
       </Card>
     </SMEFlowLayout>

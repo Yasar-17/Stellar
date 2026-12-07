@@ -1,6 +1,5 @@
 package com.comet.opik.infrastructure.auth;
 
-import com.comet.opik.domain.LocalWorkspacePermissionsService;
 import com.comet.opik.domain.RemoteWorkspacePermissionsService;
 import com.comet.opik.domain.WorkspacePermissionsService;
 import com.comet.opik.infrastructure.AuthenticationConfig;
@@ -32,6 +31,7 @@ public class AuthModule extends DropwizardAwareModule<OpikConfiguration> {
     public AuthService authService(
             @Config("authentication") AuthenticationConfig config,
             @NonNull Provider<RequestContext> requestContext,
+            @NonNull Provider<LocalAuthRepository> localAuthRepository,
             @NonNull Client client,
             @NonNull RetriableHttpClient retriableHttpClient,
             @NonNull RedactionService redactionService,
@@ -40,16 +40,18 @@ public class AuthModule extends DropwizardAwareModule<OpikConfiguration> {
 
         if (!config.isEnabled()) {
             if (redactionService.isEnabled()) {
-                // original_data_view is resolved from the workspace permissions API and nothing else
-                // sets it, so with authentication off no caller can hold it and every response is masked for
-                // everybody, with no way to grant an exemption. Said out loud because the configuration reads
-                // as if it were a per-caller control here, and it is not.
                 log.warn("Read-time redaction is enabled while authentication is disabled: no caller can hold "
                         + "'{}', so every response will be redacted for every caller",
                         WorkspaceUserPermission.ORIGINAL_DATA_VIEW.getValue());
             }
 
             return new AuthServiceImpl(requestContext);
+        }
+
+        if (config.isLocalMode()) {
+            log.info("Initializing self-hosted local authentication and RBAC (authentication.mode=local, requireAuth={})",
+                    config.isRequireAuth());
+            return new LocalAuthService(config, requestContext, localAuthRepository);
         }
 
         Objects.requireNonNull(config.getReactService(),
@@ -88,10 +90,11 @@ public class AuthModule extends DropwizardAwareModule<OpikConfiguration> {
     @Singleton
     public WorkspacePermissionsService workspacePermissionsService(
             @Config("authentication") AuthenticationConfig config,
+            @NonNull Provider<RequestContext> requestContext,
             @NonNull Client client) {
 
-        if (!config.isEnabled()) {
-            return new LocalWorkspacePermissionsService();
+        if (!config.isEnabled() || config.isLocalMode()) {
+            return new LocalAuthWorkspacePermissionsService(requestContext);
         }
 
         Objects.requireNonNull(config.getReactService(),
@@ -112,7 +115,7 @@ public class AuthModule extends DropwizardAwareModule<OpikConfiguration> {
             @NonNull RetriableHttpClient retriableHttpClient,
             @NonNull RedissonReactiveClient redissonClient) {
 
-        if (!config.isEnabled()) {
+        if (!config.isEnabled() || config.isLocalMode()) {
             return new DefaultOrganizationResolver();
         }
 

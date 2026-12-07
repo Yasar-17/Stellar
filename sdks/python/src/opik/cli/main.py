@@ -8,6 +8,7 @@ import click
 
 from . import configure
 from . import exports
+from . import gate
 from . import harbor
 from . import healthcheck
 from . import imports
@@ -71,3 +72,4 @@ cli.add_command(local_runner.connect)
 cli.add_command(local_runner.endpoint)
 cli.add_command(mcp.mcp)
 cli.add_command(migrate.migrate_group)
+cli.add_command(gate.gate)
