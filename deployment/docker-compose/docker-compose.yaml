@@ -198,7 +198,7 @@ services:
       ANALYTICS_DB_PASS: opik
       # Ollie / Agent Insights read-only freeform SQL. When true, the backend provisions the restricted
       # read-only user (provision_agent_insights_readonly_user.sh, after migrations) and connects as it.
-      TOGGLE_OLLIE_ENABLED: ${TOGGLE_OLLIE_ENABLED:-"true"}
+      TOGGLE_OLLIE_ENABLED: ${TOGGLE_OLLIE_ENABLED:-"false"}
       TOGGLE_CUSTOM_CHARTS_ENABLED: ${TOGGLE_CUSTOM_CHARTS_ENABLED:-"true"}
       TOGGLE_CUSTOM_CHARTS_PUBLIC_ENDPOINTS_ENABLED: ${TOGGLE_CUSTOM_CHARTS_PUBLIC_ENDPOINTS_ENABLED:-"true"}
       # Export a guard as "relaxed" before ./opik.sh when that provider, token URL, media host or webhook is on your

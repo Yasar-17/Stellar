@@ -2190,7 +2190,7 @@ serviceToggles:
   # Description: Whether or not the Ollie AI assistant integration is enabled. Also gates the Agent Insights
   #   freeform SQL path: the read-only ClickHouse client and the clickhouse-readonly-freeform-sql health check.
   #   When off, the read-only client is never queried.
-  ollieEnabled: ${TOGGLE_OLLIE_ENABLED:-"true"}
+  ollieEnabled: ${TOGGLE_OLLIE_ENABLED:-"false"}
   # Default: true
   # Description: Kill switch for Agent Insights (Diagnostics), effective only while ollieEnabled is on. When false,
   #   the report and auto-first-run crons are not scheduled, triggers are dropped, enrolment is refused and the UI

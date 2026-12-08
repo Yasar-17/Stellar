@@ -34,63 +34,6 @@ import useTraceFeedbackScoreDeleteMutation from "@/api/traces/useTraceFeedbackSc
 import ConfigurableFeedbackScoreTable from "./FeedbackScoreTable/ConfigurableFeedbackScoreTable";
 import { detectLLMMessages } from "@/shared/PrettyLLMMessage/llmMessages";
 import { useUnifiedMedia } from "@/hooks/useUnifiedMedia";
-import { useIsFeatureEnabled } from "@/contexts/feature-toggles-provider";
-import { FeatureToggleKeys } from "@/types/feature-toggles";
-import { useRequestCopilotAction } from "@/store/CopilotStore";
-import { Button } from "@/ui/button";
-import OllieOwl from "@/icons/ollie-owl.svg?react";
-
-interface CopilotTraceActionButtonProps {
-  hasError: boolean;
-  isTrace: boolean;
-  projectId: string;
-  traceId: string;
-  spanId?: string;
-  errorInfo?: Trace["error_info"];
-}
-
-const CopilotTraceActionButton: React.FC<CopilotTraceActionButtonProps> = ({
-  hasError,
-  isTrace,
-  projectId,
-  traceId,
-  spanId,
-  errorInfo,
-}) => {
-  const ollieEnabled = useIsFeatureEnabled(FeatureToggleKeys.OLLIE_ENABLED);
-  const requestCopilotAction = useRequestCopilotAction();
-
-  if (!ollieEnabled) {
-    return null;
-  }
-
-  return (
-    <Button
-      type="button"
-      size="2xs"
-      variant={hasError ? "destructive" : "outline"}
-      onClick={() =>
-        requestCopilotAction({
-          mode: "rca",
-          prompt: hasError
-            ? `Explain the root cause of this ${isTrace ? "trace" : "span"} failure and suggest a concrete prompt or code fix.`
-            : `Analyze this ${isTrace ? "trace" : "span"} for latency bottlenecks, token efficiency, and output quality improvements.`,
-          target: {
-            kind: isTrace ? "trace.rca" : "span.rca",
-            entityId: spanId || traceId,
-            traceId,
-            spanId,
-            projectId,
-            payload: errorInfo ? { error_info: errorInfo } : undefined,
-          },
-        })
-      }
-    >
-      <OllieOwl className="mr-1 size-3 shrink-0" />
-      {hasError ? "Explain Failure" : "Ask Ollie"}
-    </Button>
-  );
-};
 
 type TraceDataViewerProps = {
   graphData?: AgentGraphData;
@@ -309,24 +252,15 @@ const TraceDataViewer: React.FunctionComponent<TraceDataViewerProps> = ({
                 />
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pl-1">
-              <TagList
-                data={data}
-                tags={data.tags}
-                projectId={projectId}
-                traceId={traceId}
-                spanId={spanId}
-                tagVariant={TAG_VARIANT_BY_TRACE_TYPE[type as BASE_TRACE_DATA_TYPE] ?? "gray"}
-              />
-              <CopilotTraceActionButton
-                hasError={Boolean(data.error_info)}
-                isTrace={isTrace}
-                projectId={projectId}
-                traceId={traceId}
-                spanId={spanId}
-                errorInfo={data.error_info}
-              />
-            </div>
+            <TagList
+              data={data}
+              tags={data.tags}
+              projectId={projectId}
+              traceId={traceId}
+              spanId={spanId}
+              className="pl-1"
+              tagVariant={TAG_VARIANT_BY_TRACE_TYPE[type as BASE_TRACE_DATA_TYPE] ?? "gray"}
+            />
           </div>
         </div>
 
