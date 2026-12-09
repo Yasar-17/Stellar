@@ -6,23 +6,19 @@ import { cva, VariantProps } from "class-variance-authority";
 
 const Tabs = TabsPrimitive.Root;
 
-const TabsListVariants = cva(
-  "inline-flex w-full items-center overflow-x-auto",
-  {
-    variants: {
-      variant: {
-        default: "gap-2 rounded-lg bg-muted p-1",
-        underline: "gap-8 border-b px-1",
-        segmented: "gap-1 rounded-md border border-border p-1",
-        "segmented-primary":
-          "gap-1 rounded-md border border-border bg-background p-1",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
+const TabsListVariants = cva("inline-flex w-full items-center overflow-x-auto", {
+  variants: {
+    variant: {
+      default: "gap-1 rounded-lg bg-surface-2/80 border border-border/60 p-1",
+      underline: "gap-6 border-b border-border/80 px-1",
+      segmented: "gap-1 rounded-lg border border-border/80 bg-surface-2/50 p-1",
+      "segmented-primary": "gap-1 rounded-lg border border-border/80 bg-surface-1 p-1",
     },
   },
-);
+  defaultVariants: {
+    variant: "default",
+  },
+});
 
 const TabsTriggerVariants = cva(
   "inline-flex items-center whitespace-nowrap transition-all disabled:pointer-events-none",
@@ -66,16 +62,15 @@ export interface TabsListProps
   asChild?: boolean;
 }
 
-const TabsList = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.List>,
-  TabsListProps
->(({ className, variant, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(TabsListVariants({ variant, className }))}
-    {...props}
-  />
-));
+const TabsList = React.forwardRef<React.ElementRef<typeof TabsPrimitive.List>, TabsListProps>(
+  ({ className, variant, ...props }, ref) => (
+    <TabsPrimitive.List
+      ref={ref}
+      className={cn(TabsListVariants({ variant, className }))}
+      {...props}
+    />
+  ),
+);
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 export interface TabsTriggerProps

@@ -18,10 +18,6 @@ import { PortalContainerProvider } from "@/lib/portal-container";
 import SilentErrorBoundary from "@/shared/SilentErrorBoundary/SilentErrorBoundary";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useIsPhone } from "@/hooks/useIsPhone";
-import {
-  getStoredAssistantSidebarWidth,
-  setAssistantSidebarOpen,
-} from "@/constants/assistantSidebar";
 import DemoProjectBanner from "@/v2/layout/DemoProjectBanner/DemoProjectBanner";
 import McpAnnouncementBanner from "@/v2/layout/McpAnnouncementBanner/McpAnnouncementBanner";
 import NoticeBanner from "@/v2/layout/NoticeBanner/NoticeBanner";
@@ -73,11 +69,6 @@ const PageLayout = () => {
   // `.comet-content-inset`'s calc resolves correctly.
   const layoutAssistantWidth =
     showAssistantSidebar && !isPhone ? `${assistantSidebarWidth}px` : "0px";
-
-  const handleOpenAssistant = useCallback(() => {
-    setAssistantSidebarOpen(true);
-    setAssistantSidebarWidth(getStoredAssistantSidebarWidth());
-  }, [setAssistantSidebarWidth]);
 
   const expanded = isPhone ? false : isSmall ? smallScreenExpanded : storedExpanded;
 
@@ -138,10 +129,7 @@ const PageLayout = () => {
 
             <SideBar expanded={expanded} canToggle={!isPhone} onToggle={toggleExpanded} />
             <main className="comet-content-inset absolute bottom-0 right-0 top-[var(--banner-height)] flex transition-all">
-              <TopBar
-                showOllieToggle={isPhone && showAssistantSidebar && !isAssistantOpen}
-                onOpenAssistant={handleOpenAssistant}
-              />
+              <TopBar />
               <section className="comet-header-inset absolute inset-x-0 bottom-0 overflow-auto bg-soft-background px-6">
                 <Outlet />
               </section>

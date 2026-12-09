@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Check, Copy, Terminal } from "lucide-react";
+import { Activity, Check, Copy, Terminal } from "lucide-react";
 import copy from "clipboard-copy";
 import { cn, formatNumberInK } from "@/lib/utils";
 import { formatDuration } from "@/lib/date";
@@ -46,25 +46,25 @@ const TAB_CONFIG: Record<
 > = {
   traffic: {
     label: "Traces",
-    color: "#1877F2",
+    color: "#6366F1",
     formatter: (v) => `${Math.round(v).toLocaleString()} traces`,
     tickFormatter: (v) => formatNumberInK(v, 0),
   },
   latency: {
     label: "Latency",
-    color: "#1677FF",
+    color: "#0EA5E9",
     formatter: (v) => formatDuration(v),
     tickFormatter: (v) => formatDuration(v),
   },
   cost: {
     label: "Spend",
-    color: "#15C65A",
+    color: "#10B981",
     formatter: (v) => formatCost(v, { noValue: "$0.00", precision: 4 }),
     tickFormatter: (v) => formatCost(v, { noValue: "$0", precision: 2 }),
   },
   errors: {
     label: "Errors",
-    color: "#1AC2EB",
+    color: "#F43F5E",
     formatter: (v) => `${v.toFixed(2)}%`,
     tickFormatter: (v) => `${v.toFixed(0)}%`,
   },
@@ -115,14 +115,13 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
           interval === INTERVAL_TYPE.HOURLY
             ? dayjs(pt.time).format("HH:mm")
             : dayjs(pt.time).format("MMM D"),
-        fullTime: dayjs(pt.time).format("MMM D, YYYY · HH:mm"),
+        fullTime: dayjs(pt.time).format("MMM D · HH:mm"),
         value: pt.value ?? 0,
       })),
     [seriesMap, activeTab, interval],
   );
 
   const hasAnyPoints = chartData.some((d) => d.value > 0);
-  const periodTitle = dayjs().format("MMMM YYYY");
 
   const pythonSnippet = `import os, opik\nos.environ["OPIK_URL_OVERRIDE"] = "${window.location.origin}/api"\nclient = opik.Opik(project_name="${projectName}")\ntrace = client.trace(name="hello-stellar", input={"prompt": "Hi"}, output={"reply": "Hello!"})\ntrace.end()`;
 
@@ -136,18 +135,16 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
     <div
       className={cn(
         "flex flex-col justify-between",
-        !embedded && "studio-floating-card animate-studio-in studio-stagger-5 p-6",
+        !embedded && "studio-floating-card animate-studio-in studio-stagger-5 p-5",
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <h3 className="text-base font-semibold tracking-tight text-foreground">{periodTitle}</h3>
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            {activeConfig.label}
-          </span>
+        <div className="flex items-center gap-2">
+          <Activity className="size-3.5 text-muted-foreground" />
+          <h3 className="text-sm font-semibold tracking-tight text-foreground">Telemetry Trend</h3>
         </div>
 
-        <div className="inline-flex rounded-full border border-border/80 bg-surface-2 p-0.5">
+        <div className="inline-flex rounded-lg border border-border/70 bg-surface-2/80 p-0.5">
           {(Object.keys(TAB_CONFIG) as TelemetryTabKey[]).map((key) => {
             const active = activeTab === key;
             return (
@@ -156,9 +153,9 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 type="button"
                 onClick={() => handleSelectTab(key)}
                 className={cn(
-                  "rounded-full px-3 py-1 text-xs font-medium transition-all duration-150",
+                  "rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150",
                   active
-                    ? "bg-surface-1 text-foreground shadow-xs"
+                    ? "bg-surface-1 text-foreground shadow-2xs"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -169,12 +166,12 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
         </div>
       </div>
 
-      <div className="mt-4 h-[235px] w-full">
+      <div className="mt-4 h-[230px] w-full">
         {isLoading ? (
-          <Skeleton className="size-full rounded-xl" />
+          <Skeleton className="size-full rounded-lg" />
         ) : hasAnyPoints ? (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -12, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={activeConfig.color} stopOpacity={0.14} />
@@ -205,11 +202,9 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                     value: number;
                   };
                   return (
-                    <div className="rounded-xl border border-border/80 bg-surface-1 px-3.5 py-2 text-xs shadow-lg">
-                      <div className="text-[11px] font-medium text-muted-foreground">
-                        {point.fullTime}
-                      </div>
-                      <div className="mt-0.5 text-sm font-bold text-foreground tabular-nums">
+                    <div className="studio-glass rounded-lg px-3 py-1.5 text-xs">
+                      <div className="text-[11px] text-muted-foreground">{point.fullTime}</div>
+                      <div className="mt-0.5 font-semibold text-foreground tabular-nums">
                         {activeConfig.formatter(point.value)}
                       </div>
                     </div>
@@ -217,33 +212,27 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 }}
               />
               <Area
-                type="linear"
+                type="monotone"
                 dataKey="value"
                 stroke={activeConfig.color}
-                strokeWidth={2.2}
+                strokeWidth={1.85}
                 fill={`url(#${gradientId})`}
-                dot={{
-                  r: 3.5,
-                  fill: "#FFFFFF",
-                  stroke: activeConfig.color,
-                  strokeWidth: 2,
-                }}
                 activeDot={{
-                  r: 5,
+                  r: 4,
                   fill: activeConfig.color,
-                  stroke: "#FFFFFF",
+                  stroke: "hsl(var(--surface-1))",
                   strokeWidth: 2,
                 }}
               />
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex size-full flex-col justify-between rounded-xl border border-dashed border-border bg-surface-2/60 p-4">
+          <div className="flex size-full flex-col justify-between rounded-lg border border-dashed border-border bg-surface-2/40 p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Terminal className="size-4 text-[#1877F2]" />
-                <span className="comet-body-xs-accent text-foreground">
-                  Send a trace or open Datasets to populate live trend curves
+                <Terminal className="size-4 text-primary" />
+                <span className="comet-body-xs-accented text-foreground">
+                  Send a trace to light up telemetry charts
                 </span>
               </div>
               <Button
@@ -251,7 +240,7 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 variant="outline"
                 size="2xs"
                 onClick={handleCopySnippet}
-                className="gap-1 rounded-full"
+                className="gap-1"
               >
                 {copiedSnippet ? (
                   <>
@@ -266,7 +255,7 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 )}
               </Button>
             </div>
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-[#0A0C10] p-3 font-mono text-[11px] leading-relaxed text-zinc-200">
+            <pre className="mt-2 overflow-x-auto rounded-md border border-border/70 bg-surface-1 p-3 font-mono text-[11px] leading-relaxed text-foreground">
               {pythonSnippet}
             </pre>
           </div>

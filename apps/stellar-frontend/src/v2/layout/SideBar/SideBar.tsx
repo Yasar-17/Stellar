@@ -38,8 +38,8 @@ const SideBar: React.FunctionComponent<SideBarProps> = ({ expanded, canToggle, o
   const logo = <Logo expanded={expanded} />;
 
   return (
-    <aside className="comet-sidebar-width relative h-[calc(100vh-var(--banner-height))] border-r bg-surface-1 transition-[width] duration-200 ease-studio">
-      <div className="comet-header-height relative flex w-full items-center justify-end border-b pr-2">
+    <aside className="comet-sidebar-width relative h-[calc(100vh-var(--banner-height))] border-r border-border/80 bg-surface-canvas/90 backdrop-blur-md transition-[width] duration-200 ease-studio">
+      <div className="comet-header-height relative flex w-full items-center justify-end border-b border-border/80 pr-2">
         <Link
           to={HOME_PATH}
           className="absolute left-[15px] top-1/2 block -translate-y-1/2"

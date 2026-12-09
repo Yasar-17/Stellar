@@ -67,11 +67,9 @@ const SidebarMenuItem: React.FunctionComponent<SidebarMenuItemProps> = ({ item, 
   );
 
   const linkClasses = cn(
-    "comet-body-s group relative flex items-center gap-2 rounded-md transition-all duration-150 ease-studio hover:bg-surface-2 hover:text-foreground data-[status=active]:bg-primary/10 data-[status=active]:font-medium data-[status=active]:text-primary",
-    expanded &&
-      "data-[status=active]:before:absolute data-[status=active]:before:bottom-1.5 data-[status=active]:before:left-0 data-[status=active]:before:top-1.5 data-[status=active]:before:w-[3px] data-[status=active]:before:rounded-r-full data-[status=active]:before:bg-primary",
-    item.muted ? "text-muted-slate" : "text-foreground",
-    expanded ? "h-7 w-full px-2.5 py-1" : "size-6 justify-center",
+    "comet-body-s group relative flex items-center gap-2.5 rounded-lg transition-all duration-150 ease-studio hover:bg-surface-2/80 hover:text-foreground data-[status=active]:border data-[status=active]:border-border/70 data-[status=active]:bg-surface-1 data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:shadow-2xs",
+    item.muted ? "text-muted-slate" : "text-muted-foreground",
+    expanded ? "h-7 w-full px-2.5 py-1" : "size-7 justify-center",
   );
 
   if (item.disabled) {

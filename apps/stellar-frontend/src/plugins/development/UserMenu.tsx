@@ -43,9 +43,9 @@ const UserMenu: React.FC = () => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="h-8 gap-2 rounded-full border border-white/15 bg-[#181C24] px-3 text-zinc-100 hover:bg-[#232936] hover:text-white"
+          className="h-7 gap-2 rounded-lg border-border/80 bg-surface-1 px-2.5 text-foreground shadow-2xs hover:border-foreground/20 hover:bg-surface-2"
         >
           <UserCircle2 className="size-4 text-primary" />
           <span className="comet-body-xs-accented max-w-28 truncate">{username}</span>

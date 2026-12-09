@@ -9,14 +9,14 @@ export type SparklinePoint = {
   value: number;
 };
 
-export type GradientTileVariant = "orange" | "blue" | "cyan" | "green";
+export type MetricAccentTone = "indigo" | "blue" | "rose" | "emerald";
 
 type ProjectHomeKpiCardProps = {
   label: string;
   value: string;
   subtitle?: string;
   icon: LucideIcon;
-  variant: GradientTileVariant;
+  tone: MetricAccentTone;
   currentRaw?: number | null;
   previousRaw?: number | null;
   trend: PercentageTrendType;
@@ -28,26 +28,26 @@ type ProjectHomeKpiCardProps = {
   staggerClass?: string;
 };
 
-const GRADIENT_STYLES: Record<GradientTileVariant, { bg: string; shadow: string; ring: string }> = {
-  orange: {
-    bg: "bg-gradient-to-br from-[#FF6D1A] via-[#FF881B] to-[#FFB32C]",
-    shadow: "shadow-[0_12px_26px_-8px_rgba(255,122,24,0.58)]",
-    ring: "ring-2 ring-orange-300/80 ring-offset-2 ring-offset-surface-1",
+const TONE_MAP: Record<MetricAccentTone, { iconBg: string; iconColor: string; stroke: string }> = {
+  indigo: {
+    iconBg: "bg-indigo-500/10 border-indigo-500/15",
+    iconColor: "text-indigo-600 dark:text-indigo-400",
+    stroke: "#6366F1",
   },
   blue: {
-    bg: "bg-gradient-to-br from-[#126BFF] via-[#2183FF] to-[#41A8FF]",
-    shadow: "shadow-[0_12px_26px_-8px_rgba(22,119,255,0.52)]",
-    ring: "ring-2 ring-blue-300/80 ring-offset-2 ring-offset-surface-1",
+    iconBg: "bg-sky-500/10 border-sky-500/15",
+    iconColor: "text-sky-600 dark:text-sky-400",
+    stroke: "#0EA5E9",
   },
-  cyan: {
-    bg: "bg-gradient-to-br from-[#1AC2EB] via-[#2ECDF4] to-[#5CE0FF]",
-    shadow: "shadow-[0_12px_26px_-8px_rgba(30,194,230,0.48)]",
-    ring: "ring-2 ring-cyan-200/80 ring-offset-2 ring-offset-surface-1",
+  rose: {
+    iconBg: "bg-rose-500/10 border-rose-500/15",
+    iconColor: "text-rose-600 dark:text-rose-400",
+    stroke: "#F43F5E",
   },
-  green: {
-    bg: "bg-gradient-to-br from-[#15C65A] via-[#22D66A] to-[#3CE980]",
-    shadow: "shadow-[0_12px_26px_-8px_rgba(21,198,90,0.52)]",
-    ring: "ring-2 ring-emerald-300/80 ring-offset-2 ring-offset-surface-1",
+  emerald: {
+    iconBg: "bg-emerald-500/10 border-emerald-500/15",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    stroke: "#10B981",
   },
 };
 
@@ -62,9 +62,9 @@ const computeDelta = (
   return ((current - previous) / previous) * 100;
 };
 
-const buildPolylinePath = (sparkline: SparklinePoint[], w = 64, h = 28): string => {
+const buildPolylinePath = (sparkline: SparklinePoint[], w = 72, h = 24): string => {
   if (sparkline.length < 2) {
-    return `M2 ${h - 6} Q ${w * 0.28} ${h - 16}, ${w * 0.55} ${h - 10} T ${w - 2} 5`;
+    return `M2 ${h - 6} Q ${w * 0.35} ${h - 10}, ${w * 0.65} ${h - 8} T ${w - 2} 8`;
   }
   const vals = sparkline.map((p) => p.value);
   const min = Math.min(...vals);
@@ -73,78 +73,10 @@ const buildPolylinePath = (sparkline: SparklinePoint[], w = 64, h = 28): string 
   return sparkline
     .map((pt, idx) => {
       const x = 2 + (idx / (sparkline.length - 1)) * (w - 4);
-      const y = h - 4 - ((pt.value - min) / span) * (h - 8);
+      const y = h - 3 - ((pt.value - min) / span) * (h - 6);
       return `${idx === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
     })
     .join(" ");
-};
-
-const TileMiniGraphic: React.FC<{
-  variant: GradientTileVariant;
-  sparkline: SparklinePoint[];
-  currentRaw?: number | null;
-}> = ({ variant, sparkline, currentRaw }) => {
-  if (variant === "blue") {
-    const raw = sparkline.slice(-8);
-    const bars = raw.length >= 4 ? raw.map((p) => p.value) : [3, 6, 4, 8, 5, 9, 6, 7];
-    const maxVal = Math.max(...bars, 1);
-    return (
-      <svg width="56" height="28" viewBox="0 0 56 28" className="shrink-0 opacity-90">
-        {bars.slice(-7).map((v, i) => {
-          const barH = Math.max(4, Math.round((v / maxVal) * 22));
-          return (
-            <rect
-              key={i}
-              x={i * 8}
-              y={26 - barH}
-              width="4.5"
-              height={barH}
-              rx="1.5"
-              fill="rgba(255,255,255,0.88)"
-            />
-          );
-        })}
-      </svg>
-    );
-  }
-
-  if (variant === "cyan") {
-    const pct = Math.max(8, Math.min(96, 100 - (currentRaw ?? 4)));
-    const r = 10;
-    const c = 2 * Math.PI * r;
-    const dashOffset = c - (pct / 100) * c;
-    return (
-      <svg width="28" height="28" viewBox="0 0 28 28" className="shrink-0 -rotate-90">
-        <circle cx="14" cy="14" r={r} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="3" />
-        <circle
-          cx="14"
-          cy="14"
-          r={r}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={dashOffset}
-        />
-      </svg>
-    );
-  }
-
-  const d = buildPolylinePath(sparkline);
-  return (
-    <svg width="64" height="28" viewBox="0 0 64 28" className="shrink-0 opacity-95">
-      <path
-        d={d}
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="62" cy="6" r="2.2" fill="#FFFFFF" />
-    </svg>
-  );
 };
 
 const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
@@ -152,7 +84,7 @@ const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
   value,
   subtitle,
   icon: Icon,
-  variant,
+  tone,
   currentRaw,
   previousRaw,
   trend,
@@ -163,12 +95,12 @@ const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
   isLoading = false,
   staggerClass,
 }) => {
-  const styles = GRADIENT_STYLES[variant];
+  const accent = TONE_MAP[tone];
   const delta = computeDelta(currentRaw, previousRaw, deltaUnit);
 
   if (isLoading) {
     return (
-      <div className={cn("rounded-xl border border-border bg-surface-2 p-4", staggerClass)}>
+      <div className={cn("studio-floating-card p-4", staggerClass)}>
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="mt-4 h-7 w-20" />
         <Skeleton className="mt-2 h-3 w-28" />
@@ -176,13 +108,19 @@ const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
     );
   }
 
-  const renderDeltaText = () => {
+  const renderDeltaBadge = () => {
     if (delta === null || !Number.isFinite(delta)) {
-      return <span className="text-[11px] font-medium text-white/85">Live</span>;
+      return (
+        <span className="rounded-md border border-border/80 bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          Baseline
+        </span>
+      );
     }
     if (Math.abs(delta) < 0.05) {
       return (
-        <span className="text-[11px] font-medium text-white/90 tabular-nums">0{deltaUnit}</span>
+        <span className="rounded-md border border-border/80 bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+          0{deltaUnit}
+        </span>
       );
     }
     const isUp = delta > 0;
@@ -192,8 +130,10 @@ const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-          isGood ? "bg-white/20 text-white" : "bg-black/15 text-white",
+          "inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
+          isGood
+            ? "border-emerald-500/20 bg-emerald-500/8 text-emerald-600 dark:text-emerald-400"
+            : "border-rose-500/20 bg-rose-500/8 text-rose-600 dark:text-rose-400",
         )}
       >
         <Arrow className="size-2.5" />
@@ -208,33 +148,49 @@ const ProjectHomeKpiCard: React.FC<ProjectHomeKpiCardProps> = ({
       type="button"
       onClick={onClick}
       className={cn(
-        "animate-studio-in group relative flex w-full flex-col justify-between overflow-hidden rounded-xl p-4 text-left text-white transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99]",
-        styles.bg,
-        styles.shadow,
-        active && styles.ring,
+        "studio-floating-card animate-studio-in group flex w-full flex-col justify-between p-4 text-left",
+        active && "border-primary/50 ring-1 ring-primary/15",
         staggerClass,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium tracking-tight text-white/90">{label}</span>
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/25 text-white backdrop-blur-xs">
-          <Icon className="size-3" />
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className={cn(
+              "flex size-6 shrink-0 items-center justify-center rounded-md border",
+              accent.iconBg,
+            )}
+          >
+            <Icon className={cn("size-3.5", accent.iconColor)} />
+          </span>
+          <span className="truncate text-xs font-medium text-muted-foreground group-hover:text-foreground">
+            {label}
+          </span>
+        </div>
+        {renderDeltaBadge()}
       </div>
 
       <div className="mt-3.5 flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-[22px] font-bold leading-none tracking-tight text-white tabular-nums">
+          <div className="truncate text-2xl font-semibold leading-none tracking-tight text-foreground tabular-nums">
             {value}
           </div>
-          <div className="mt-1.5 flex items-center gap-1.5">
-            {renderDeltaText()}
-            {subtitle && (
-              <span className="truncate text-[10px] font-medium text-white/80">{subtitle}</span>
-            )}
-          </div>
+          {subtitle && (
+            <div className="mt-1.5 truncate text-[11px] text-muted-foreground tabular-nums">
+              {subtitle}
+            </div>
+          )}
         </div>
-        <TileMiniGraphic variant={variant} sparkline={sparkline} currentRaw={currentRaw} />
+        <svg width="72" height="24" viewBox="0 0 72 24" className="shrink-0 opacity-80">
+          <path
+            d={buildPolylinePath(sparkline)}
+            fill="none"
+            stroke={accent.stroke}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
     </button>
   );

@@ -25,18 +25,18 @@
     --light-slate: 215 20% 65%;
     --tree-line: 213 16% 88%;
     --slate-300: 213 27% 84%;
-    --border: 214 32% 92%;
+    --border: 220 14% 91%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --primary-foreground: 210 40% 98%;
 
     --background: 0 0% 100%;
-    --foreground: 224 17% 26%;
+    --foreground: 222 25% 14%;
     --loading-overlay: 0 0% 100%;
 
-    --soft-background: 214 25% 96.5%;
+    --soft-background: 220 20% 98%;
 
     /* Layered Modern AI Studio surfaces (Light Mode) */
-    --surface-canvas: 214 25% 96.5%;
+    --surface-canvas: 220 20% 98%;
     --surface-1: 0 0% 100%;
     --surface-2: 220 18% 96%;
     --surface-glass: 0 0% 100% / 0.82;
@@ -1343,21 +1343,21 @@ body:has(
 
 .studio-floating-card {
   background-color: hsl(var(--surface-1));
-  border: 1px solid hsl(var(--border) / 0.75);
-  border-radius: 1rem;
+  border: 1px solid hsl(var(--border) / 0.85);
+  border-radius: 0.75rem;
   box-shadow:
-    0 12px 32px -12px rgb(15 23 42 / 0.09),
-    0 2px 6px -1px rgb(15 23 42 / 0.04);
+    0 1px 2px 0 rgb(15 23 42 / 0.03),
+    0 4px 14px -6px rgb(15 23 42 / 0.04);
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
-    border-color: hsl(var(--primary) / 0.25);
+    border-color: hsl(var(--foreground) / 0.14);
     box-shadow:
-      0 18px 40px -14px rgb(15 23 42 / 0.14),
-      0 4px 10px -2px rgb(15 23 42 / 0.05);
+      0 2px 4px 0 rgb(15 23 42 / 0.04),
+      0 10px 24px -10px rgb(15 23 42 / 0.07);
   }
 }
 
