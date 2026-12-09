@@ -17,7 +17,7 @@ services:
       JVMFLAGS: "-Xms64m -Xmx192m"
 
   clickhouse:
-    mem_limit: 1536m
+    mem_limit: 2048m
 
   minio:
     mem_limit: 256m
