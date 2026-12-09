@@ -174,11 +174,16 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
             <AreaChart data={chartData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={activeConfig.color} stopOpacity={0.14} />
+                  <stop offset="0%" stopColor={activeConfig.color} stopOpacity={0.24} />
+                  <stop offset="65%" stopColor={activeConfig.color} stopOpacity={0.05} />
                   <stop offset="100%" stopColor={activeConfig.color} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="hsl(var(--border) / 0.75)"
+              />
               <XAxis
                 dataKey="label"
                 tickLine={false}
@@ -190,6 +195,7 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 tickLine={false}
                 axisLine={false}
                 width={52}
+                domain={[0, (dataMax: number) => (dataMax > 0 ? dataMax * 1.18 : 1)]}
                 tickFormatter={activeConfig.tickFormatter}
                 tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
               />
@@ -215,10 +221,16 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
                 type="monotone"
                 dataKey="value"
                 stroke={activeConfig.color}
-                strokeWidth={1.85}
+                strokeWidth={2.25}
                 fill={`url(#${gradientId})`}
+                dot={{
+                  r: 2.5,
+                  fill: "hsl(var(--surface-1))",
+                  stroke: activeConfig.color,
+                  strokeWidth: 1.75,
+                }}
                 activeDot={{
-                  r: 4,
+                  r: 4.5,
                   fill: activeConfig.color,
                   stroke: "hsl(var(--surface-1))",
                   strokeWidth: 2,
