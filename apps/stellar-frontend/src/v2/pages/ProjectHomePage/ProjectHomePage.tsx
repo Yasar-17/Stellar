@@ -1,25 +1,20 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "@tanstack/react-router";
 import {
+  Activity,
   AlertTriangle,
-  ArrowUpRight,
-  Blocks,
   Braces,
-  ChartLine,
+  ChevronDown,
   Clock,
   Coins,
-  FlaskConical,
-  Rows3,
+  MoreHorizontal,
 } from "lucide-react";
-import { buttonVariants } from "@/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDuration, formatRelativeDateTime } from "@/lib/date";
 import { formatCost } from "@/lib/money";
-import { useLoggedInUserName } from "@/store/AppStore";
 import { usePermissions } from "@/contexts/PermissionsContext";
 import { useIsFeatureEnabled } from "@/contexts/feature-toggles-provider";
 import { FeatureToggleKeys } from "@/types/feature-toggles";
-import usePluginsStore from "@/store/PluginsStore";
 import useProjectById from "@/api/projects/useProjectById";
 import useProjectStatisticsList from "@/api/projects/useProjectStatisticList";
 import useProjectKpiCards, { KpiMetric, KpiMetricType } from "@/api/projects/useProjectKpiCards";
@@ -27,17 +22,26 @@ import useProjectMetric, { METRIC_NAME_TYPE } from "@/api/projects/useProjectMet
 import useExperimentsList from "@/api/datasets/useExperimentsList";
 import useProjectPromptsList from "@/api/prompts/useProjectPromptsList";
 import useDatasetsList from "@/api/datasets/useDatasetsList";
+import useProxyStats from "@/api/proxy/useProxyStats";
+import { useWorkspaceSafetyPolicy } from "@/api/guardrails/useWorkspaceSafetyPolicy";
 import { DateRangePreset, PRESET_DATE_RANGES } from "@/shared/DateRangeSelect";
 import {
   calculateIntervalStartAndEnd,
   calculateIntervalType,
 } from "@/v2/pages-shared/traces/MetricDateRangeSelect/utils";
-import DailyBriefingSection from "./DailyBriefing/DailyBriefingSection";
-import RecentActivitySection from "./RecentActivitySection";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/ui/dropdown-menu";
 import ProjectHomeKpiCard, { SparklinePoint } from "./ProjectHomeKpiCard";
-import ProjectTelemetryChart from "./ProjectTelemetryChart";
-import ProjectInventoryStrip from "./ProjectInventoryStrip";
+import ProjectTelemetryChart, { TelemetryTabKey } from "./ProjectTelemetryChart";
+import ProjectRadialSummaryCard from "./ProjectRadialSummaryCard";
+import ProjectAssetRankingCard from "./ProjectAssetRankingCard";
+import ProjectRightRailCards from "./ProjectRightRailCards";
 import GatewayStatsCard from "@/v2/pages-shared/proxy/GatewayStatsCard";
+import RecentActivitySection from "./RecentActivitySection";
 
 type TimeframeOption = {
   id: DateRangePreset;
@@ -45,10 +49,10 @@ type TimeframeOption = {
 };
 
 const TIMEFRAME_OPTIONS: TimeframeOption[] = [
-  { id: "past24hours", label: "24h" },
-  { id: "past3days", label: "3d" },
-  { id: "past7days", label: "7d" },
-  { id: "past30days", label: "30d" },
+  { id: "past24hours", label: "Last 24 Hours" },
+  { id: "past3days", label: "Last 3 Days" },
+  { id: "past7days", label: "Last 7 Days" },
+  { id: "past30days", label: "Last 30 Days" },
 ];
 
 const REFETCH_INTERVAL = 30000;
@@ -65,20 +69,23 @@ const ProjectHomePage = () => {
   const { workspaceName, projectId } = useParams({
     strict: false,
   }) as { workspaceName: string; projectId: string };
-  const userName = useLoggedInUserName();
   const {
     permissions: {
       canViewDashboards,
       canViewExperiments,
       canViewPrompts,
       canViewDatasets,
-      canUsePlayground,
+      canViewGuardrailPolicies,
     },
   } = usePermissions();
-  const isOllieAvailable = !!usePluginsStore((state) => state.AssistantSidebar);
   const projectHomepageEnabled = useIsFeatureEnabled(FeatureToggleKeys.PROJECT_HOMEPAGE_ENABLED);
+  const guardrailsEnabled = useIsFeatureEnabled(FeatureToggleKeys.GUARDRAILS_ENABLED);
 
   const [timeframe, setTimeframe] = useState<DateRangePreset>("past7days");
+  const [selectedMetricTab, setSelectedMetricTab] = useState<TelemetryTabKey>("traffic");
+
+  const activeTimeframeOption =
+    TIMEFRAME_OPTIONS.find((opt) => opt.id === timeframe) ?? TIMEFRAME_OPTIONS[2];
 
   const intervalConfig = useMemo(() => {
     const dateRange = PRESET_DATE_RANGES[timeframe];
@@ -138,74 +145,37 @@ const ProjectHomePage = () => {
   };
 
   const { data: trafficMetric, isPending: isTrafficPending } = useProjectMetric(
-    {
-      projectId,
-      metricName: METRIC_NAME_TYPE.TRACE_COUNT,
-      ...intervalConfig,
-    },
+    { projectId, metricName: METRIC_NAME_TYPE.TRACE_COUNT, ...intervalConfig },
     metricQueryOptions,
   );
-
   const { data: latencyMetric, isPending: isLatencyPending } = useProjectMetric(
-    {
-      projectId,
-      metricName: METRIC_NAME_TYPE.TRACE_AVERAGE_DURATION,
-      ...intervalConfig,
-    },
+    { projectId, metricName: METRIC_NAME_TYPE.TRACE_AVERAGE_DURATION, ...intervalConfig },
     metricQueryOptions,
   );
-
   const { data: costMetric, isPending: isCostPending } = useProjectMetric(
-    {
-      projectId,
-      metricName: METRIC_NAME_TYPE.COST,
-      ...intervalConfig,
-    },
+    { projectId, metricName: METRIC_NAME_TYPE.COST, ...intervalConfig },
     metricQueryOptions,
   );
-
   const { data: errorMetric, isPending: isErrorPending } = useProjectMetric(
-    {
-      projectId,
-      metricName: METRIC_NAME_TYPE.TRACE_ERROR_RATE,
-      ...intervalConfig,
-    },
+    { projectId, metricName: METRIC_NAME_TYPE.TRACE_ERROR_RATE, ...intervalConfig },
     metricQueryOptions,
   );
 
-  const { data: experimentsData, isPending: isExpPending } = useExperimentsList(
-    {
-      projectId,
-      page: 1,
-      size: 1,
-    },
-    {
-      enabled: Boolean(projectId) && projectHomepageEnabled && canViewExperiments,
-    },
+  const { data: experimentsData } = useExperimentsList(
+    { projectId, page: 1, size: 10 },
+    { enabled: Boolean(projectId) && projectHomepageEnabled && canViewExperiments },
+  );
+  const { data: promptsData } = useProjectPromptsList(
+    { projectId, page: 1, size: 10 },
+    { enabled: Boolean(projectId) && projectHomepageEnabled && canViewPrompts },
+  );
+  const { data: datasetsData } = useDatasetsList(
+    { workspaceName, projectId, page: 1, size: 10 },
+    { enabled: Boolean(projectId) && projectHomepageEnabled && canViewDatasets },
   );
 
-  const { data: promptsData, isPending: isPromptsPending } = useProjectPromptsList(
-    {
-      projectId,
-      page: 1,
-      size: 1,
-    },
-    {
-      enabled: Boolean(projectId) && projectHomepageEnabled && canViewPrompts,
-    },
-  );
-
-  const { data: datasetsData, isPending: isDatasetsPending } = useDatasetsList(
-    {
-      workspaceName,
-      projectId,
-      page: 1,
-      size: 1,
-    },
-    {
-      enabled: Boolean(projectId) && projectHomepageEnabled && canViewDatasets,
-    },
-  );
+  const { data: proxyStats } = useProxyStats(workspaceName);
+  const { data: safetyPolicy } = useWorkspaceSafetyPolicy(workspaceName);
 
   if (!projectHomepageEnabled) {
     return (
@@ -229,12 +199,6 @@ const ProjectHomePage = () => {
 
   const hasTraces = (countKpi?.current_value ?? 0) > 0 || (projectStats?.trace_count ?? 0) > 0;
 
-  const latencySubtext = projectStats?.duration
-    ? `P50 ${formatDuration(projectStats.duration.p50)} · P90 ${formatDuration(
-        projectStats.duration.p90,
-      )} · P99 ${formatDuration(projectStats.duration.p99)}`
-    : "Mean execution latency";
-
   const errorRateFormatted =
     errorKpi?.current_value != null
       ? `${parseFloat(
@@ -244,250 +208,316 @@ const ProjectHomePage = () => {
         )}%`
       : "0%";
 
-  const errorsCountSub =
-    projectStats?.error_count?.count != null
-      ? `${projectStats.error_count.count.toLocaleString()} failed traces`
-      : "Trace failure ratio";
-
-  const tokensSub = projectStats?.usage
-    ? `${projectStats.usage.prompt_tokens.toLocaleString()} in · ${projectStats.usage.completion_tokens.toLocaleString()} out`
-    : "Estimated model spend";
-
   const routeParams = { workspaceName, projectId };
 
+  const guardrailChecked = safetyPolicy?.metrics?.total_checked ?? 0;
+  const guardrailPassed = safetyPolicy?.metrics?.passed_count ?? 0;
+  const guardrailPassPct =
+    guardrailChecked > 0
+      ? (guardrailPassed / guardrailChecked) * 100
+      : Math.max(0, 100 - (errorKpi?.current_value ?? 0));
+
   return (
-    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-5 py-6">
-      {/* Hero Pulse Banner */}
-      <header className="studio-hero-glow animate-studio-in rounded-2xl p-6">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2/80 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+    <div className="flex flex-col pb-10">
+      {/* Obsidian Top Header Band (matches layered bento hero aesthetic) */}
+      <header className="-mx-6 bg-[#0A0C10] px-6 pb-28 pt-5 text-white">
+        <div className="mx-auto flex w-full max-w-[1380px] flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="truncate text-xl font-semibold tracking-tight text-white">
+                {project?.name || "Project Overview"}
+              </h1>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200">
                 <span
                   className={cn(
                     "size-1.5 rounded-full",
-                    hasTraces
-                      ? "bg-emerald-500 shadow-[0_0_8px_#10b981] animate-beacon-pulse"
-                      : "bg-primary",
+                    hasTraces ? "bg-[#22D160] shadow-[0_0_8px_#22D160]" : "bg-sky-400",
                   )}
                 />
-                {hasTraces ? "Live Telemetry" : "Workspace Ready"}
+                {hasTraces ? "Live Telemetry" : "Ready"}
               </span>
-
               {project?.last_updated_trace_at && (
-                <span className="text-xs text-muted-foreground tabular-nums">
+                <span className="hidden text-xs text-zinc-400 tabular-nums sm:inline">
                   Last trace {formatRelativeDateTime(project.last_updated_trace_at, true)}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                {project?.name || "Project Overview"}
-              </h1>
-              {userName && (
-                <span className="text-sm text-muted-foreground">· Welcome back, {userName}</span>
-              )}
-            </div>
-
-            {project?.description ? (
-              <p className="max-w-2xl text-sm text-muted-foreground">{project.description}</p>
-            ) : (
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                Monitor live LLM traffic, latency percentiles, cost efficiency, and recent
-                experiment activity in one cockpit.
-              </p>
-            )}
+            <Link
+              to="/$workspaceName/projects/$projectId/logs"
+              params={routeParams}
+              className="rounded-full p-1.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+              aria-label="More project options"
+            >
+              <MoreHorizontal className="size-4" />
+            </Link>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:items-end">
-            {/* Timeframe Switcher */}
-            <div className="inline-flex items-center rounded-lg border border-border bg-surface-2/90 p-0.5">
-              {TIMEFRAME_OPTIONS.map((opt) => {
-                const active = timeframe === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setTimeframe(opt.id)}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ease-studio tabular-nums",
-                      active
-                        ? "bg-surface-1 text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Horizontal Sub-Nav Tabs with signature active emerald underline */}
+          <nav
+            aria-label="Project sections"
+            className="flex items-center gap-6 overflow-x-auto border-b border-white/10 pb-0 text-xs font-medium uppercase tracking-wider"
+          >
+            <span className="relative shrink-0 pb-3 text-white">
+              Overview
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#22D160]" />
+            </span>
 
-            {/* Quick Launch Action Strip */}
-            <div className="flex flex-wrap items-center gap-2">
-              {canUsePlayground && (
-                <Link
-                  to="/$workspaceName/projects/$projectId/playground"
-                  params={routeParams}
-                  className={cn(buttonVariants({ variant: "default", size: "xs" }), "gap-1.5")}
-                >
-                  <Blocks className="size-3.5" />
-                  Playground
-                </Link>
-              )}
+            <Link
+              to="/$workspaceName/projects/$projectId/logs"
+              params={routeParams}
+              className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
+            >
+              Traces &amp; Logs
+            </Link>
+
+            {canViewDashboards && (
               <Link
-                to="/$workspaceName/projects/$projectId/logs"
+                to="/$workspaceName/projects/$projectId/dashboards"
                 params={routeParams}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "xs" }),
-                  "gap-1.5 bg-surface-1",
-                )}
+                className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
               >
-                <Rows3 className="size-3.5" />
-                Logs
-                <ArrowUpRight className="size-3 text-muted-foreground" />
+                Dashboards
               </Link>
-              {canViewDashboards && (
-                <Link
-                  to="/$workspaceName/projects/$projectId/dashboards"
-                  params={routeParams}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "xs" }),
-                    "gap-1.5 bg-surface-1",
-                  )}
-                >
-                  <ChartLine className="size-3.5" />
-                  Dashboards
-                </Link>
-              )}
-              {canViewExperiments && (
-                <Link
-                  to="/$workspaceName/projects/$projectId/experiments"
-                  params={routeParams}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "xs" }),
-                    "gap-1.5 bg-surface-1",
-                  )}
-                >
-                  <FlaskConical className="size-3.5" />
-                  Experiments
-                </Link>
-              )}
-            </div>
-          </div>
+            )}
+
+            {canViewExperiments && (
+              <Link
+                to="/$workspaceName/projects/$projectId/experiments"
+                params={routeParams}
+                className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
+              >
+                Experiments
+              </Link>
+            )}
+
+            {canViewDatasets && (
+              <Link
+                to="/$workspaceName/projects/$projectId/datasets"
+                params={routeParams}
+                className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
+              >
+                Datasets
+              </Link>
+            )}
+
+            {canViewPrompts && (
+              <Link
+                to="/$workspaceName/projects/$projectId/prompts"
+                params={routeParams}
+                className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
+              >
+                Prompts
+              </Link>
+            )}
+
+            {guardrailsEnabled && canViewGuardrailPolicies && (
+              <Link
+                to="/$workspaceName/projects/$projectId/guardrails"
+                params={routeParams}
+                className="shrink-0 pb-3 text-zinc-400 transition-colors hover:text-white"
+              >
+                Guardrails
+              </Link>
+            )}
+          </nav>
         </div>
       </header>
 
-      {/* 4-Column Animated KPI Bento Row */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <ProjectHomeKpiCard
-          label="Total traces"
-          value={(countKpi?.current_value ?? 0).toLocaleString()}
-          subtitle={`${(projectStats?.thread_count ?? 0).toLocaleString()} conversation threads`}
-          icon={Braces}
-          accentColor="var(--chart-violet)"
-          iconBgClass="bg-violet-500/10"
-          iconColorClass="text-violet-500"
-          currentRaw={countKpi?.current_value}
-          previousRaw={countKpi?.previous_value}
-          trend="direct"
-          sparkline={toSparkline(trafficPoints)}
-          formatTooltipValue={(v) => `${Math.round(v).toLocaleString()} traces`}
-          to="/$workspaceName/projects/$projectId/logs"
-          params={routeParams}
-          isLoading={isKpiPending}
-          staggerClass="studio-stagger-1"
-        />
+      {/* Floating Asymmetric 12-Column Bento Workspace */}
+      <div className="mx-auto -mt-20 grid w-full max-w-[1380px] grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Main Column (8/12) */}
+        <div className="flex flex-col gap-5 lg:col-span-8">
+          {/* Primary Hero Activity Card */}
+          <section className="studio-floating-card animate-studio-in p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                    Activity Level
+                  </h2>
 
-        <ProjectHomeKpiCard
-          label="Avg duration"
-          value={
-            durationKpi?.current_value != null ? formatDuration(durationKpi.current_value) : "0s"
-          }
-          subtitle={latencySubtext}
-          icon={Clock}
-          accentColor="var(--chart-teal)"
-          iconBgClass="bg-teal-500/10"
-          iconColorClass="text-teal-500"
-          currentRaw={durationKpi?.current_value}
-          previousRaw={durationKpi?.previous_value}
-          trend="inverted"
-          sparkline={toSparkline(latencyPoints)}
-          formatTooltipValue={(v) => formatDuration(v)}
-          to="/$workspaceName/projects/$projectId/logs"
-          params={routeParams}
-          isLoading={isKpiPending}
-          staggerClass="studio-stagger-2"
-        />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40"
+                      >
+                        <Activity className="size-3 text-[#1877F2]" />
+                        {selectedMetricTab === "traffic"
+                          ? "Traces"
+                          : selectedMetricTab === "latency"
+                            ? "Duration"
+                            : selectedMetricTab === "cost"
+                              ? "Spend"
+                              : "Errors"}
+                        <ChevronDown className="size-3 text-muted-foreground" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onClick={() => setSelectedMetricTab("traffic")}>
+                        Traces
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSelectedMetricTab("latency")}>
+                        Avg Duration
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSelectedMetricTab("errors")}>
+                        Error Rate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSelectedMetricTab("cost")}>
+                        Estimated Spend
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
-        <ProjectHomeKpiCard
-          label="Error rate"
-          value={errorRateFormatted}
-          subtitle={errorsCountSub}
-          icon={AlertTriangle}
-          accentColor="var(--chart-red)"
-          iconBgClass="bg-rose-500/10"
-          iconColorClass="text-rose-500"
-          currentRaw={errorKpi?.current_value}
-          previousRaw={errorKpi?.previous_value}
-          trend="inverted"
-          deltaUnit="pp"
-          sparkline={toSparkline(errorPoints)}
-          formatTooltipValue={(v) => `${v.toFixed(2)}%`}
-          to="/$workspaceName/projects/$projectId/logs"
-          params={routeParams}
-          isLoading={isKpiPending}
-          staggerClass="studio-stagger-3"
-        />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40"
+                      >
+                        {activeTimeframeOption.label}
+                        <ChevronDown className="size-3 text-muted-foreground" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {TIMEFRAME_OPTIONS.map((opt) => (
+                        <DropdownMenuItem key={opt.id} onClick={() => setTimeframe(opt.id)}>
+                          {opt.label}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Volume, execution latency, and LLM cost across{" "}
+                  {activeTimeframeOption.label.toLowerCase()}
+                </p>
+              </div>
+            </div>
 
-        <ProjectHomeKpiCard
-          label="Estimated spend"
-          value={formatCost(costKpi?.current_value, { noValue: "$0.00" })}
-          subtitle={tokensSub}
-          icon={Coins}
-          accentColor="var(--chart-blue)"
-          iconBgClass="bg-sky-500/10"
-          iconColorClass="text-sky-500"
-          currentRaw={costKpi?.current_value}
-          previousRaw={costKpi?.previous_value}
-          trend="inverted"
-          sparkline={toSparkline(costPoints)}
-          formatTooltipValue={(v) => formatCost(v, { noValue: "$0.00", precision: 4 })}
-          to="/$workspaceName/projects/$projectId/dashboards"
-          params={routeParams}
-          isLoading={isKpiPending}
-          staggerClass="studio-stagger-4"
-        />
-      </section>
+            {/* 4 Vibrant Gradient KPI Tiles Inside Hero Card */}
+            <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              <ProjectHomeKpiCard
+                label="Traces Examined"
+                value={(countKpi?.current_value ?? 0).toLocaleString()}
+                subtitle={`${(projectStats?.thread_count ?? 0).toLocaleString()} threads`}
+                icon={Braces}
+                variant="orange"
+                currentRaw={countKpi?.current_value}
+                previousRaw={countKpi?.previous_value}
+                trend="direct"
+                sparkline={toSparkline(trafficPoints)}
+                active={selectedMetricTab === "traffic"}
+                onClick={() => setSelectedMetricTab("traffic")}
+                isLoading={isKpiPending}
+                staggerClass="studio-stagger-1"
+              />
 
-      {/* Main 12-Column Bento Workspace */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-7">
-          {isOllieAvailable && <DailyBriefingSection />}
-          <ProjectTelemetryChart
-            projectName={project?.name || "my-project"}
-            interval={intervalConfig.interval}
-            trafficSeries={trafficPoints}
-            latencySeries={latencyPoints}
-            costSeries={costPoints}
-            errorsSeries={errorPoints}
-            projectStats={projectStats}
-            isLoading={isTrafficPending || isLatencyPending || isCostPending || isErrorPending}
-          />
+              <ProjectHomeKpiCard
+                label="Avg Duration"
+                value={
+                  durationKpi?.current_value != null
+                    ? formatDuration(durationKpi.current_value)
+                    : "0s"
+                }
+                subtitle={
+                  projectStats?.duration
+                    ? `P95 ${formatDuration(projectStats.duration.p90)}`
+                    : "Latency"
+                }
+                icon={Clock}
+                variant="blue"
+                currentRaw={durationKpi?.current_value}
+                previousRaw={durationKpi?.previous_value}
+                trend="inverted"
+                sparkline={toSparkline(latencyPoints)}
+                active={selectedMetricTab === "latency"}
+                onClick={() => setSelectedMetricTab("latency")}
+                isLoading={isKpiPending}
+                staggerClass="studio-stagger-2"
+              />
+
+              <ProjectHomeKpiCard
+                label="Error Rate"
+                value={errorRateFormatted}
+                subtitle={`${(projectStats?.error_count?.count ?? 0).toLocaleString()} errors`}
+                icon={AlertTriangle}
+                variant="cyan"
+                currentRaw={errorKpi?.current_value}
+                previousRaw={errorKpi?.previous_value}
+                trend="inverted"
+                deltaUnit="pp"
+                sparkline={toSparkline(errorPoints)}
+                active={selectedMetricTab === "errors"}
+                onClick={() => setSelectedMetricTab("errors")}
+                isLoading={isKpiPending}
+                staggerClass="studio-stagger-3"
+              />
+
+              <ProjectHomeKpiCard
+                label="Estimated Spend"
+                value={formatCost(costKpi?.current_value, { noValue: "$0.00" })}
+                subtitle={`${(projectStats?.usage?.total_tokens ?? 0).toLocaleString()} tok`}
+                icon={Coins}
+                variant="green"
+                currentRaw={costKpi?.current_value}
+                previousRaw={costKpi?.previous_value}
+                trend="inverted"
+                sparkline={toSparkline(costPoints)}
+                active={selectedMetricTab === "cost"}
+                onClick={() => setSelectedMetricTab("cost")}
+                isLoading={isKpiPending}
+                staggerClass="studio-stagger-4"
+              />
+            </div>
+
+            {/* Integrated Blue Line Chart Directly Beneath Gradient Tiles */}
+            <div className="mt-6 border-t border-border/50 pt-5">
+              <ProjectTelemetryChart
+                embedded
+                projectName={project?.name || "my-project"}
+                interval={intervalConfig.interval}
+                trafficSeries={trafficPoints}
+                latencySeries={latencyPoints}
+                costSeries={costPoints}
+                errorsSeries={errorPoints}
+                projectStats={projectStats}
+                activeTab={selectedMetricTab}
+                onTabChange={setSelectedMetricTab}
+                isLoading={isTrafficPending || isLatencyPending || isCostPending || isErrorPending}
+              />
+            </div>
+          </section>
+
+          {/* Bottom Split Cards: Radial Mix + Project Asset Ranking */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <ProjectRadialSummaryCard
+                timeframeLabel={activeTimeframeOption.label}
+                cacheHitPct={Math.round((proxyStats?.cache_hit_rate ?? 0) * 100)}
+                proxyRequests={proxyStats?.cache_hits ?? 0}
+                guardrailPassPct={guardrailPassPct}
+                guardrailsChecked={guardrailChecked}
+                datasetCount={datasetsData?.total ?? 0}
+                experimentsCount={experimentsData?.total ?? 0}
+              />
+            </div>
+            <div className="md:col-span-7">
+              <ProjectAssetRankingCard
+                workspaceName={workspaceName}
+                projectId={projectId}
+                datasets={datasetsData?.content ?? []}
+                experiments={experimentsData?.content ?? []}
+                prompts={promptsData?.content ?? []}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <ProjectInventoryStrip
-            workspaceName={workspaceName}
-            projectId={projectId}
-            experimentsCount={experimentsData?.total}
-            promptsCount={promptsData?.total}
-            datasetsCount={datasetsData?.total}
-            canViewExperiments={canViewExperiments}
-            canViewPrompts={canViewPrompts}
-            canViewDatasets={canViewDatasets}
-            isLoading={isExpPending || isPromptsPending || isDatasetsPending}
-          />
+        {/* Right Rail (4/12) */}
+        <div className="flex flex-col gap-4 lg:col-span-4">
+          <ProjectRightRailCards workspaceName={workspaceName} projectId={projectId} />
           <GatewayStatsCard compact />
           <RecentActivitySection />
         </div>

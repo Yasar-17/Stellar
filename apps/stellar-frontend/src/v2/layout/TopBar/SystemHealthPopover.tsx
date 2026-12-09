@@ -48,7 +48,7 @@ const SystemHealthPopover: React.FC = () => {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-surface-1 px-2 text-xs font-medium text-muted-foreground transition-all duration-150 ease-studio hover:border-primary/40 hover:bg-surface-2 hover:text-foreground active:scale-[0.98]"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#181C24] px-3 text-xs font-medium text-zinc-200 transition-all duration-150 ease-studio hover:border-emerald-400/50 hover:bg-[#232936] hover:text-white active:scale-[0.98]"
           aria-label="System health status"
         >
           <span

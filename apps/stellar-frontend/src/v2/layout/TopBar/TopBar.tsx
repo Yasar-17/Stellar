@@ -71,23 +71,23 @@ const TopBar: React.FC<TopBarProps> = ({ showOllieToggle, onOpenAssistant }) => 
 
   return (
     <>
-      <nav className="comet-header-height flex w-full items-center justify-between gap-4 border-b bg-surface-1/90 pl-4 pr-6 backdrop-blur-md">
-        <div className="min-w-0 flex-1">
+      <nav className="comet-header-height flex w-full items-center justify-between gap-4 border-b border-white/10 bg-[#0A0C10] pl-4 pr-6 text-zinc-100">
+        <div className="min-w-0 flex-1 text-zinc-100 [&_a:hover]:text-white [&_a]:text-zinc-300 [&_button]:text-zinc-100 [&_svg]:text-zinc-400">
           <Breadcrumbs />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-7 w-52 items-center justify-between gap-2 rounded-md border border-border bg-surface-2/80 px-2.5 text-xs text-muted-foreground transition-all duration-150 ease-studio hover:border-primary/40 hover:bg-surface-2 hover:text-foreground active:scale-[0.99] md:inline-flex lg:w-64"
+            className="hidden h-8 w-56 items-center justify-between gap-2 rounded-full border border-white/10 bg-[#181C24] px-3.5 text-xs text-zinc-300 transition-all duration-150 ease-studio hover:border-emerald-400/50 hover:bg-[#1F242E] hover:text-white active:scale-[0.99] md:inline-flex lg:w-72"
             aria-label="Open command palette"
           >
-            <span className="flex items-center gap-1.5 truncate">
-              <Search className="size-3.5 shrink-0" />
-              <span className="truncate">Search or jump to...</span>
+            <span className="flex items-center gap-2 truncate">
+              <Search className="size-3.5 shrink-0 text-zinc-400" />
+              <span className="truncate">Search traces, datasets, prompts...</span>
             </span>
-            <kbd className="shrink-0 rounded border border-border bg-surface-1 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <kbd className="shrink-0 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
               ⌘K
             </kbd>
           </button>
@@ -95,9 +95,9 @@ const TopBar: React.FC<TopBarProps> = ({ showOllieToggle, onOpenAssistant }) => 
           <TooltipWrapper content="Command palette (⌘K)" side="bottom">
             <Button
               size="icon-xs"
-              variant="outline"
+              variant="ghost"
               onClick={() => setPaletteOpen(true)}
-              className="md:hidden"
+              className="size-8 rounded-full border border-white/10 bg-[#181C24] text-zinc-200 hover:bg-[#232936] hover:text-white md:hidden"
               aria-label="Open command palette"
             >
               <Search className="size-3.5" />
@@ -112,9 +112,9 @@ const TopBar: React.FC<TopBarProps> = ({ showOllieToggle, onOpenAssistant }) => 
           >
             <Button
               size="icon-xs"
-              variant="outline"
+              variant="ghost"
               onClick={cycleTheme}
-              className="bg-surface-1"
+              className="size-8 rounded-full border border-white/10 bg-[#181C24] text-zinc-200 hover:bg-[#232936] hover:text-white"
               aria-label="Toggle theme"
             >
               <CurrentIcon className="size-3.5" />
@@ -124,9 +124,9 @@ const TopBar: React.FC<TopBarProps> = ({ showOllieToggle, onOpenAssistant }) => 
           <TooltipWrapper content="Keyboard shortcuts (?)" side="bottom">
             <Button
               size="icon-xs"
-              variant="outline"
+              variant="ghost"
               onClick={() => setShortcutsOpen(true)}
-              className="bg-surface-1"
+              className="size-8 rounded-full border border-white/10 bg-[#181C24] text-zinc-200 hover:bg-[#232936] hover:text-white"
               aria-label="Keyboard shortcuts"
             >
               <HelpCircle className="size-3.5" />
