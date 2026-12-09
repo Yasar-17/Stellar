@@ -1,10 +1,10 @@
 <div align="center">
   <img src="apps/stellar-frontend/src/assets/stellar-logo.png" alt="Stellar" height="64" />
 
-  <h3>Self-Hosted LLM Observability, Evaluation &amp; Prompt Management</h3>
+  <h3>Self-Hosted LLM Observability, Guardrails, LLM Gateway &amp; Evaluation Platform</h3>
 
   <p>
-    Standalone local platform for tracing LLM calls, evaluating datasets and test suites, managing prompts, and running experiments.
+    Full-stack local AI engineering workspace for tracing LLM &amp; multi-agent workflows, caching and routing proxy traffic, enforcing active safety guardrails, running statistical experiment comparisons, and gating CI/CD deployments.
   </p>
 </div>
 
@@ -12,11 +12,14 @@
 
 ## ✨ What's Included
 
-- **Observability** — Inspect threads, traces, spans, token usage, latency, and estimated costs.
-- **Development** — Prompt library, agent & prompt playgrounds, and optimization runs.
-- **Evaluation** — Datasets, test suites, experiments, and annotation queues.
-- **Production** — Online evaluation rules, dashboards, and alerts.
-- **Demo Data** — Pre-seeded `Stellar Demo Agent Observability` project with sample traces, datasets, prompts, and experiments.
+- **Modern Minimal Studio UI** — Unified Light & Dark modes, 1-click theme toggle, `Cmd+K` / `Ctrl+K` Spotlight Command Palette, live system health popover, `?` keyboard shortcut reference, and refined chart visualizations (monotone area/line curves, rounded bar charts, radar plots, and tabular-num KPI tiles).
+- **Bento Project Home & Presets** — Project cockpit featuring telemetry curves, KPI summary cards, radial health breakdown, asset rankings, and 1-click dashboard presets (*RAG Quality & Grounding*, *Agent Reliability & Latency*, *LLM FinOps & Token Spend*) with chart-to-logs drill-downs.
+- **Deep Trace & Agent Inspector** — Live Tail polling, `j` / `k` keyboard triage, sticky trace telemetry bar, segmented **Waterfall | Flamegraph | Agent Graph** span visualizer, and side-by-side **RAG Grounding** view.
+- **Unified OpenAI-Compatible Proxy & Redis Semantic Cache** — Drop-in `/api/v1/proxy/chat/completions` gateway with automatic ClickHouse trace/span logging (`TTFT`, tokens, latency, cost), fallback routing (`X-Stellar-Fallback-Model`), and sub-50ms Redis caching (`X-Stellar-Cache: true`).
+- **Active Guardrails & PII/Secrets Redaction** — Real-time validation for PII, prompt injection, API secrets, topic rules, and JSON schema contracts (`block` / `redact` / `log_only`) with an interactive Policy Builder & live sandbox UI.
+- **Playground Streaming & Statistical Evaluation** — Live `tok/s`, `TTFT`, token, and cost pills; Trace-to-Playground hydration; Experiment **Regression Spotlight**, inline word/line diffs, 95% bootstrap CIs, two-sided `p-value` significance badges, Quality-vs-Cost Pareto charts, and human-vs-judge **Cohen's Kappa ($\kappa$)** agreement in `SMEFlowPage`.
+- **Local Auth, RBAC & CI/CD Regression Gate** — Local MySQL + BCrypt + JWT auth (`ADMIN`, `DEVELOPER`, `ANNOTATOR`), workspace API keys, `stellar-gate` CLI (`opik.cli.gate`), GitHub Action workflow, and reproducible Python benchmark suite (`benchmarks/`).
+- **Rich Demo & Time-Series Seeders** — Pre-seeded demo workspace plus 30-day edge-to-edge trace/thread/experiment telemetry and sample educational datasets.
 
 ---
 
@@ -25,7 +28,7 @@
 | Requirement | Notes |
 | --- | --- |
 | **Docker & Docker Compose v2** | Docker Engine / Docker Desktop running locally |
-| **Python 3.10+** *(optional)* | Only needed if you want to send traces via the SDK |
+| **Python 3.10+** *(optional)* | Needed for the Python SDK, data seeders, `stellar-gate` CLI, or benchmarks |
 
 > On Linux, ensure your user belongs to the `docker` group (or run with `sudo` / `sg docker -c '...'`).
 
@@ -33,39 +36,39 @@
 
 ## 🚀 Quick Start
 
-### Linux / macOS
+### Recommended: Lightweight Mode (`--lite`)
+
+Ideal for laptops and local development — caps service memory via `deployment/docker-compose/docker-compose.lite.yaml` (~4–5 GB total container limits) while keeping heavy optional telemetry (`jaeger`, `otel-collector`) and GPU guardrails opt-in:
 
 ```bash
-# 1. Enter the project directory
 cd stellar
 
-# 2. Build local images and start all services (first run)
-./opik.sh --build
+# First run: build local images and start the lite stack
+./opik.sh --lite --build
+
+# Subsequent starts
+./opik.sh --lite
 ```
 
-For subsequent runs (when images are already built):
+### Standard Mode
+
+#### Linux / macOS
 
 ```bash
-./opik.sh
-```
-
-### Windows (PowerShell)
-
-```powershell
-# 1. Enter the project directory
 cd stellar
-
-# 2. Build local images and start all services (first run)
-.\opik.ps1 --build
+./opik.sh --build    # First run
+./opik.sh            # Subsequent runs
 ```
 
-For subsequent runs:
+#### Windows (PowerShell)
 
 ```powershell
-.\opik.ps1
+cd stellar
+.\opik.ps1 --build   # First run
+.\opik.ps1           # Subsequent runs
 ```
 
-Once startup finishes, open the dashboard in your browser:
+Once healthy, open Stellar in your browser:
 
 ```text
 http://localhost:5173
@@ -77,10 +80,14 @@ http://localhost:5173
 
 | Action | Linux / macOS | Windows (PowerShell) |
 | --- | --- | --- |
-| **Start platform** | `./opik.sh` | `.\opik.ps1` |
-| **Rebuild & start** | `./opik.sh --build` | `.\opik.ps1 --build` |
+| **Start lite stack (recommended)** | `./opik.sh --lite` | `.\opik.ps1` |
+| **Rebuild & start lite stack** | `./opik.sh --lite --build` | `.\opik.ps1 --build` |
+| **Start standard full stack** | `./opik.sh` | `.\opik.ps1` |
+| **Enable CPU Guardrails service** | `./opik.sh --lite --guardrails-cpu` | — |
+| **Enable GPU Guardrails service** | `./opik.sh --guardrails` | — |
 | **Check container health** | `./opik.sh --verify` | `.\opik.ps1 --verify` |
 | **Show status & URL** | `./opik.sh --info` | `.\opik.ps1 --info` |
+| **Trigger built-in demo data** | `./opik.sh --demo-data` | `.\opik.ps1 --demo-data` |
 | **Stop containers** | `./opik.sh --stop` | `.\opik.ps1 --stop` |
 | **Wipe all data & volumes** | `./opik.sh --clean` | `.\opik.ps1 --clean` |
 | **Expose all service ports** | `./opik.sh --port-mapping` | `.\opik.ps1 --port-mapping` |
@@ -88,9 +95,9 @@ http://localhost:5173
 
 ---
 
-## 🔌 Sending Traces from Python
+## 🔌 Sending Traces & Using the LLM Proxy Gateway
 
-Install the compatible client SDK in your Python environment and point it to your local Stellar backend:
+### Option A — Python SDK
 
 ```bash
 pip install opik
@@ -111,25 +118,92 @@ trace = client.trace(
 trace.end()
 ```
 
+### Option B — Zero-Code OpenAI-Compatible Proxy Gateway
+
+Point any OpenAI-compatible client directly at Stellar's proxy (`/api/v1/proxy`) to capture traces, TTFT, tokens, cost, Redis caching, and guardrails automatically:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:5173/api/v1/proxy",
+    api_key="your-upstream-or-stellar-key",
+    default_headers={
+        "X-Stellar-Project": "Default Project",
+        "X-Stellar-Cache": "true",
+    },
+)
+```
+
+---
+
+## 📊 Sample Datasets, Visualizations & Benchmarks
+
+### Seed Rich Sample Datasets & 30-Day Charts
+
+Populate existing projects with multi-turn sample datasets and smooth 30-day telemetry, threads, feedback scores, experiments, and presentation dashboards:
+
+```bash
+cd stellar
+python3 scripts/seed_sample_datasets.py
+python3 scripts/seed_visualizations.py
+```
+
+### CI/CD Regression Gate (`stellar-gate`)
+
+Install the local Python SDK (`pip install -e sdks/python`) to use `stellar-gate`, or see [stellar-eval-gate.yml](.github/workflows/stellar-eval-gate.yml) for GitHub Actions integration:
+
+```bash
+stellar-gate \
+  --base-url http://localhost:5173/api \
+  --suite-id <test-suite-id> \
+  --min-score 0.85 \
+  --max-p95-latency-ms 2500
+```
+
+### Reproducible Benchmark Suite
+
+Run all 4 evaluation benchmarks (Guardrails P/R/F1 & overhead, Semantic Cache savings, Judge vs. SME Cohen's $\kappa$, and `--lite` resource footprint):
+
+```bash
+cd stellar
+
+# Offline reproducible baseline
+python3 benchmarks/run_all_benchmarks.py --dry-run
+
+# Live against running Stellar stack
+python3 benchmarks/run_all_benchmarks.py --live --base-url http://localhost:5173/api
+```
+
+Reports are written to `benchmarks/results/latest_report.md` and `benchmarks/results/latest_results.json`.
+
 ---
 
 ## 📁 Project Structure
 
 ```text
 stellar/
+├── .github/workflows/
+│   └── stellar-eval-gate.yml              # GitHub Actions eval regression gate template
 ├── apps/
-│   ├── stellar-frontend/                  # React + Vite web UI (served at :5173)
-│   ├── stellar-backend/                   # Core Java REST API & migrations
-│   ├── stellar-python-backend/            # Python evaluator, optimizer & demo seeder
-│   ├── stellar-guardrails-backend/        # Optional guardrails service
+│   ├── stellar-frontend/                  # React + Vite + Recharts Studio UI (:5173)
+│   ├── stellar-backend/                   # Core Java REST API, LLM Proxy, Auth/RBAC & Liquibase
+│   ├── stellar-python-backend/            # Python evaluator, optimizer & demo data generator
+│   ├── stellar-guardrails-backend/        # Active Guardrails validators (PII, Injection, Secrets, Schema)
 │   └── stellar-sandbox-executor-python/   # Sandboxed Python code execution
+├── benchmarks/                            # Reproducible benchmark scripts & Markdown report generator
 ├── deployment/
-│   ├── docker-compose/                    # Docker Compose & Nginx configurations
+│   ├── docker-compose/
+│   │   ├── docker-compose.yaml            # Full Docker Compose stack
+│   │   └── docker-compose.lite.yaml       # Lightweight ~4-5 GB RAM override (--lite)
 │   └── helm_chart/stellar/                # Kubernetes Helm chart
 ├── extensions/
 │   └── cursor/                            # Cursor chat export extension
-├── scripts/                               # Worktree, port & local dev runner helpers
-├── sdks/                                  # Python, TypeScript, GenUI & Optimizer SDK sources
+├── scripts/
+│   ├── seed_sample_datasets.py            # Educational datasets & items seeder
+│   ├── seed_visualizations.py             # 30-day edge-to-edge charts, threads & dashboards seeder
+│   └── ...                                # Worktree, port & local dev runner helpers
+├── sdks/                                  # Python (`opik` + `stellar-gate`), TS, GenUI & Optimizer SDKs
 ├── opik.sh                                # Linux / macOS launcher
 └── opik.ps1                               # Windows PowerShell launcher
 ```
