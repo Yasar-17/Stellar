@@ -3,11 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import DashboardWidget from "@/shared/Dashboard/DashboardWidget/DashboardWidget";
 import TooltipWrapper from "@/shared/TooltipWrapper/TooltipWrapper";
-import {
-  useDashboardStore,
-  selectRuntimeConfig,
-  selectReadOnly,
-} from "@/store/DashboardStore";
+import { useDashboardStore, selectRuntimeConfig, selectReadOnly } from "@/store/DashboardStore";
 import { DashboardWidgetComponentProps } from "@/types/dashboard";
 import { Filter } from "@/types/filters";
 import { isFilterValid } from "@/lib/filters";
@@ -16,10 +12,7 @@ import { DEFAULT_DATE_PRESET } from "@/v2/pages-shared/traces/MetricDateRangeSel
 import useTracesStatistic from "@/api/traces/useTracesStatistic";
 import useSpansStatistic from "@/api/traces/useSpansStatistic";
 import useWorkspaceMetric from "@/api/projects/useWorkspaceMetric";
-import {
-  INTERVAL_TYPE,
-  METRIC_NAME_TYPE,
-} from "@/api/projects/useProjectMetric";
+import { INTERVAL_TYPE, METRIC_NAME_TYPE } from "@/api/projects/useProjectMetric";
 import { ColumnStatistic } from "@/types/shared";
 import { Skeleton } from "@/ui/skeleton";
 import { TRACE_DATA_TYPE } from "@/constants/traces";
@@ -38,26 +31,27 @@ import {
 } from "@/lib/dashboard/workspaceMetrics";
 import { formatScoreDisplay } from "@/lib/feedback-scores";
 
-const renderMetricDisplay = (
-  label: string,
-  value: string,
-  tooltipValue?: string,
-) => (
-  <div className="flex h-full flex-col items-stretch justify-center">
+const renderMetricDisplay = (label: string, value: string, tooltipValue?: string) => (
+  <div className="flex h-full flex-col items-stretch justify-center px-2">
     <TooltipWrapper content={label}>
-      <div className="comet-body truncate text-center text-muted-foreground">
-        {label}
+      <div className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-muted-foreground">
+        <span className="size-1.5 shrink-0 rounded-full bg-primary/80" />
+        <span className="truncate">{label}</span>
       </div>
     </TooltipWrapper>
     <TooltipWrapper content={tooltipValue ?? value}>
-      <div className="comet-title-xl mt-2 truncate text-center">{value}</div>
+      <div className="mt-2 truncate text-center text-[30px] font-semibold leading-none tracking-tight tabular-nums text-foreground">
+        {value}
+      </div>
     </TooltipWrapper>
   </div>
 );
 
-const ProjectStatsCardWidget: React.FunctionComponent<
-  DashboardWidgetComponentProps
-> = ({ sectionId, widgetId, preview = false }) => {
+const ProjectStatsCardWidget: React.FunctionComponent<DashboardWidgetComponentProps> = ({
+  sectionId,
+  widgetId,
+  preview = false,
+}) => {
   const readOnly = useDashboardStore(selectReadOnly);
   const runtimeContext = useDashboardStore(
     useShallow((state) => {
@@ -80,9 +74,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
     }),
   );
 
-  const onAddEditWidgetCallback = useDashboardStore(
-    (state) => state.onAddEditWidgetCallback,
-  );
+  const onAddEditWidgetCallback = useDashboardStore((state) => state.onAddEditWidgetCallback);
 
   const handleEdit = useCallback(() => {
     if (sectionId && widgetId) {
@@ -102,12 +94,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
         projectIds: widgetProjectIds,
         allProjects: widgetAllProjects,
       }),
-    [
-      widgetProjectId,
-      widgetProjectIds,
-      widgetAllProjects,
-      runtimeContext.projectId,
-    ],
+    [widgetProjectId, widgetProjectIds, widgetAllProjects, runtimeContext.projectId],
   );
 
   const { intervalStart, intervalEnd } = useMemo(
@@ -121,20 +108,12 @@ const ProjectStatsCardWidget: React.FunctionComponent<
   const source = widget?.config?.source as TRACE_DATA_TYPE | undefined;
   const metric = widget?.config?.metric as string | undefined;
   const usageMetric = widget?.config?.usageMetric as string | undefined;
-  const workspaceMetricDef = isMultiProject
-    ? getWorkspaceStatMetric(metric ?? "")
-    : null;
+  const workspaceMetricDef = isMultiProject ? getWorkspaceStatMetric(metric ?? "") : null;
   const traceFilters = widget?.config?.traceFilters as Filter[] | undefined;
   const spanFilters = widget?.config?.spanFilters as Filter[] | undefined;
 
-  const validTraceFilters = useMemo(
-    () => traceFilters?.filter(isFilterValid),
-    [traceFilters],
-  );
-  const validSpanFilters = useMemo(
-    () => spanFilters?.filter(isFilterValid),
-    [spanFilters],
-  );
+  const validTraceFilters = useMemo(() => traceFilters?.filter(isFilterValid), [traceFilters]);
+  const validSpanFilters = useMemo(() => spanFilters?.filter(isFilterValid), [spanFilters]);
 
   const tracesStatistic = useTracesStatistic(
     {
@@ -145,8 +124,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
       logsSource: LOGS_SOURCE.sdk,
     },
     {
-      enabled:
-        !isMultiProject && source === TRACE_DATA_TYPE.traces && !!projectId,
+      enabled: !isMultiProject && source === TRACE_DATA_TYPE.traces && !!projectId,
     },
   );
 
@@ -159,8 +137,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
       logsSource: LOGS_SOURCE.sdk,
     },
     {
-      enabled:
-        !isMultiProject && source === TRACE_DATA_TYPE.spans && !!projectId,
+      enabled: !isMultiProject && source === TRACE_DATA_TYPE.spans && !!projectId,
     },
   );
 
@@ -178,8 +155,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
   );
 
   const { data, isLoading, error } = useMemo(
-    () =>
-      source === TRACE_DATA_TYPE.traces ? tracesStatistic : spansStatistic,
+    () => (source === TRACE_DATA_TYPE.traces ? tracesStatistic : spansStatistic),
     [source, tracesStatistic, spansStatistic],
   );
 
@@ -189,10 +165,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<
 
   const editAction =
     !preview && !readOnly ? (
-      <DashboardWidget.EmptyState.EditAction
-        label="Configure widget"
-        onClick={handleEdit}
-      />
+      <DashboardWidget.EmptyState.EditAction label="Configure widget" onClick={handleEdit} />
     ) : undefined;
 
   const renderMultiProjectContent = () => {
@@ -220,17 +193,13 @@ const ProjectStatsCardWidget: React.FunctionComponent<
     const results = workspaceMetric.data?.results ?? [];
     // Token usage returns one series per usage key; pick the selected key. Metrics without a usage key use the first.
     const series = workspaceMetricDef.requiresUsageKey
-      ? results.find(
-          (r) => r.name === (usageMetric || DEFAULT_WORKSPACE_USAGE_METRIC),
-        )
+      ? results.find((r) => r.name === (usageMetric || DEFAULT_WORKSPACE_USAGE_METRIC))
       : results[0];
     const value = series?.data?.[0]?.value;
 
     return renderMetricDisplay(
       workspaceMetricDef.label,
-      value !== undefined && value !== null
-        ? workspaceMetricDef.formatter(Number(value))
-        : "-",
+      value !== undefined && value !== null ? workspaceMetricDef.formatter(Number(value)) : "-",
       value !== undefined && value !== null
         ? workspaceMetricDef.tooltipFormatter?.(Number(value))
         : undefined,
@@ -308,28 +277,17 @@ const ProjectStatsCardWidget: React.FunctionComponent<
 
     if (!metricDef) {
       return (
-        <DashboardWidget.EmptyState
-          title="Invalid metric"
-          message={`Unknown metric: ${metric}`}
-        />
+        <DashboardWidget.EmptyState title="Invalid metric" message={`Unknown metric: ${metric}`} />
       );
     }
 
     const statItem = stats.find((s) => s.name === metricDef.statName);
-    const selectedValue = statItem?.value as
-      | number
-      | string
-      | object
-      | undefined;
+    const selectedValue = statItem?.value as number | string | object | undefined;
 
     return renderMetricDisplay(
       metricDef.label,
-      selectedValue !== undefined
-        ? formatMetricValue(selectedValue, metricDef)
-        : "-",
-      selectedValue !== undefined
-        ? formatMetricTooltipValue(selectedValue, metricDef)
-        : undefined,
+      selectedValue !== undefined ? formatMetricValue(selectedValue, metricDef) : "-",
+      selectedValue !== undefined ? formatMetricTooltipValue(selectedValue, metricDef) : undefined,
     );
   };
 

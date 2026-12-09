@@ -1,29 +1,15 @@
 import React, { useState, useCallback, useMemo } from "react";
-import {
-  Bar,
-  BarChart as RechartsBarChart,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartTooltip,
-} from "@/ui/chart";
+import { ChartConfig, ChartContainer, ChartLegend, ChartTooltip } from "@/ui/chart";
 import useChartTickDefaultConfig from "@/hooks/charts/useChartTickDefaultConfig";
 import ChartTooltipContent, {
   ChartTooltipRenderHeaderArguments,
 } from "@/shared/Charts/ChartTooltipContent/ChartTooltipContent";
 import ChartHorizontalLegend from "@/shared/Charts/ChartHorizontalLegend/ChartHorizontalLegend";
 import type { LegendLabelAction } from "@/shared/Charts/LegendItem/LegendItem";
-import {
-  DEFAULT_CHART_TICK,
-  DEFAULT_CHART_GRID_PROPS,
-} from "@/constants/chart";
+import { DEFAULT_CHART_TICK, DEFAULT_CHART_GRID_PROPS } from "@/constants/chart";
 import { extractChartValues } from "@/lib/charts";
 
 type ChartDataPoint = Record<string, number | string | null>;
@@ -41,9 +27,7 @@ interface BarChartProps {
   hideYAxis?: boolean;
   customYTickFormatter?: (value: number, maxDecimalLength?: number) => string;
   renderTooltipValue?: (data: { value: ValueType }) => ValueType;
-  renderTooltipHeader?: (
-    args: ChartTooltipRenderHeaderArguments,
-  ) => React.ReactNode;
+  renderTooltipHeader?: (args: ChartTooltipRenderHeaderArguments) => React.ReactNode;
   showLegend?: boolean;
   maxBarSize?: number;
   className?: string;
@@ -75,10 +59,7 @@ const BarChart: React.FunctionComponent<BarChartProps> = ({
 
   const lines = useMemo(() => Object.keys(config), [config]);
 
-  const values = useMemo(
-    () => extractChartValues(data, config),
-    [data, config],
-  );
+  const values = useMemo(() => extractChartValues(data, config), [data, config]);
 
   const {
     width: yTickWidth,
@@ -94,9 +75,7 @@ const BarChart: React.FunctionComponent<BarChartProps> = ({
   const defaultTooltipHeader = useCallback(
     ({ payload }: ChartTooltipRenderHeaderArguments) => {
       const name = payload?.[0]?.payload?.[xAxisKey];
-      return (
-        <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>
-      );
+      return <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>;
     },
     [xAxisKey],
   );
@@ -153,21 +132,18 @@ const BarChart: React.FunctionComponent<BarChartProps> = ({
         )}
         <ChartTooltip
           isAnimationActive={false}
-          cursor={{ fillOpacity: 0.6 }}
+          cursor={{ fill: "hsl(var(--muted) / 0.45)", radius: 6 }}
           position={tooltipPosition}
           content={
-            <ChartTooltipContent
-              renderHeader={tooltipHeader}
-              renderValue={renderTooltipValue}
-            />
+            <ChartTooltipContent renderHeader={tooltipHeader} renderValue={renderTooltipValue} />
           }
         />
         {lines.map((line) => {
           const isActive = line === activeLine;
-          let fillOpacity = 1;
+          let fillOpacity = 0.92;
 
           if (activeLine) {
-            fillOpacity = isActive ? 1 : 0.4;
+            fillOpacity = isActive ? 1 : 0.35;
           }
 
           return (
@@ -178,6 +154,8 @@ const BarChart: React.FunctionComponent<BarChartProps> = ({
               fill={config[line].color || ""}
               fillOpacity={fillOpacity}
               maxBarSize={maxBarSize}
+              radius={[4, 4, 0, 0]}
+              animationDuration={600}
             />
           );
         })}

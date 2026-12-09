@@ -19,9 +19,7 @@ type DashboardWidgetHeaderProps = {
   meta?: React.ReactNode;
 };
 
-const DashboardWidgetHeader: React.FunctionComponent<
-  DashboardWidgetHeaderProps
-> = ({
+const DashboardWidgetHeader: React.FunctionComponent<DashboardWidgetHeaderProps> = ({
   title,
   subtitle,
   warningMessage,
@@ -36,17 +34,15 @@ const DashboardWidgetHeader: React.FunctionComponent<
   const [menuOpen, setMenuOpen] = useState(false);
 
   const actionsWithHandler =
-    actions && !readOnly
-      ? React.cloneElement(actions, { onOpenChange: setMenuOpen })
-      : null;
+    actions && !readOnly ? React.cloneElement(actions, { onOpenChange: setMenuOpen }) : null;
 
   const showDragHandle = dragHandle && !readOnly;
 
   return (
     <div
       className={cn(
-        "group/header relative flex flex-col gap-0.5 rounded px-2 pb-0.5",
-        showDragHandle ? "pt-1" : "pt-2",
+        "group/header relative flex flex-col gap-0.5 rounded px-0.5 pb-1",
+        showDragHandle ? "pt-0.5" : "pt-1.5",
         className,
       )}
     >
@@ -54,9 +50,7 @@ const DashboardWidgetHeader: React.FunctionComponent<
         <div
           className={cn(
             "flex w-full items-center justify-center pb-0.5 transition-opacity",
-            menuOpen
-              ? "opacity-100"
-              : "opacity-0 group-hover/widget:opacity-100",
+            menuOpen ? "opacity-100" : "opacity-0 group-hover/widget:opacity-100",
           )}
         >
           {dragHandle}
@@ -70,7 +64,7 @@ const DashboardWidgetHeader: React.FunctionComponent<
                 <TriangleAlert className="size-3 shrink-0 text-amber-500" />
               </TooltipWrapper>
             )}
-            <div className="truncate text-xs font-medium text-foreground">
+            <div className="truncate text-[13px] font-semibold tracking-[-0.01em] text-foreground">
               {title}
             </div>
             {titleAdornment}
@@ -89,9 +83,7 @@ const DashboardWidgetHeader: React.FunctionComponent<
             )}
           </div>
           {subtitle && (
-            <div className="truncate text-xs font-normal text-muted-slate">
-              {subtitle}
-            </div>
+            <div className="truncate text-xs font-normal text-muted-slate">{subtitle}</div>
           )}
         </div>
         {meta && (
@@ -108,9 +100,7 @@ const DashboardWidgetHeader: React.FunctionComponent<
           <div
             className={cn(
               "flex shrink-0 items-center gap-2 transition-opacity",
-              menuOpen
-                ? "opacity-100"
-                : "opacity-0 group-hover/widget:opacity-100",
+              menuOpen ? "opacity-100" : "opacity-0 group-hover/widget:opacity-100",
             )}
           >
             {actionsWithHandler}

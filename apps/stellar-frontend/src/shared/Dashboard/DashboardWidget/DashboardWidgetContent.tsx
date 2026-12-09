@@ -9,15 +9,15 @@ type DashboardWidgetContentProps = {
   className?: string;
 };
 
-const DashboardWidgetContent: React.FunctionComponent<
-  DashboardWidgetContentProps
-> = ({ children, showSeparator = true, className }) => {
+const DashboardWidgetContent: React.FunctionComponent<DashboardWidgetContentProps> = ({
+  children,
+  showSeparator = true,
+  className,
+}) => {
   return (
     <>
-      {showSeparator && <Separator className="w-full" />}
-      <CardContent className={cn("flex-1 overflow-hidden p-0", className)}>
-        {children}
-      </CardContent>
+      {showSeparator && <Separator className="mb-1.5 w-full bg-border/50" />}
+      <CardContent className={cn("flex-1 overflow-hidden p-0", className)}>{children}</CardContent>
     </>
   );
 };

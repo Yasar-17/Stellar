@@ -26,7 +26,7 @@ const DashboardWidgetRoot: React.FunctionComponent<DashboardWidgetRootProps> = (
     <div className="group/widget h-full" data-testid="dashboard-widget">
       <Card
         className={cn(
-          "studio-card flex h-full flex-col gap-2 rounded-xl px-2 pb-2 pt-1",
+          "studio-floating-card flex h-full flex-col gap-1.5 rounded-xl px-4 pb-3.5 pt-2.5",
           className,
         )}
       >

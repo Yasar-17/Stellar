@@ -1,32 +1,16 @@
 import React, { useState, useCallback, useMemo } from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  XAxis,
-  XAxisProps,
-  YAxis,
-} from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, XAxis, XAxisProps, YAxis } from "recharts";
 import { ValueType } from "recharts/types/component/DefaultTooltipContent";
 import snakeCase from "lodash/snakeCase";
 
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartTooltip,
-} from "@/ui/chart";
+import { ChartConfig, ChartContainer, ChartLegend, ChartTooltip } from "@/ui/chart";
 import useChartTickDefaultConfig from "@/hooks/charts/useChartTickDefaultConfig";
 import ChartTooltipContent, {
   ChartTooltipRenderHeaderArguments,
 } from "@/shared/Charts/ChartTooltipContent/ChartTooltipContent";
 import ChartHorizontalLegend from "@/shared/Charts/ChartHorizontalLegend/ChartHorizontalLegend";
 import type { LegendLabelAction } from "@/shared/Charts/LegendItem/LegendItem";
-import {
-  DEFAULT_CHART_TICK,
-  DEFAULT_CHART_GRID_PROPS,
-} from "@/constants/chart";
+import { DEFAULT_CHART_TICK, DEFAULT_CHART_GRID_PROPS } from "@/constants/chart";
 import { extractChartValues, getEvenTicks } from "@/lib/charts";
 
 type ChartDataPoint = Record<string, number | string | null>;
@@ -40,7 +24,7 @@ type AreaFill = {
   fadeOffset: string;
 };
 
-const DEFAULT_AREA_FILL: AreaFill = { opacity: 0.3, fadeOffset: "50%" };
+const DEFAULT_AREA_FILL: AreaFill = { opacity: 0.24, fadeOffset: "92%" };
 
 const defaultRenderTooltipValue = ({ value }: { value: ValueType }) => value;
 
@@ -52,9 +36,7 @@ interface LineChartProps {
   xTickFormatter?: (value: string) => string;
   customYTickFormatter?: (value: number, maxDecimalLength?: number) => string;
   renderTooltipValue?: (data: { value: ValueType }) => ValueType;
-  renderTooltipHeader?: (
-    args: ChartTooltipRenderHeaderArguments,
-  ) => React.ReactNode;
+  renderTooltipHeader?: (args: ChartTooltipRenderHeaderArguments) => React.ReactNode;
   showLegend?: boolean;
   showArea?: boolean;
   showYAxis?: boolean;
@@ -87,10 +69,7 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
 
   const lines = useMemo(() => Object.keys(config), [config]);
 
-  const values = useMemo(
-    () => extractChartValues(data, config),
-    [data, config],
-  );
+  const values = useMemo(() => extractChartValues(data, config), [data, config]);
 
   const {
     width: yTickWidth,
@@ -104,19 +83,14 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
 
   // The hidden axis starts at 0: it is for counts, where a 0-based scale keeps small series from looking flat.
   const hiddenAxisTicks = useMemo(
-    () =>
-      showYAxis
-        ? []
-        : getEvenTicks(Math.max(...values), HIDDEN_AXIS_TICK_COUNT),
+    () => (showYAxis ? [] : getEvenTicks(Math.max(...values), HIDDEN_AXIS_TICK_COUNT)),
     [showYAxis, values],
   );
 
   const defaultTooltipHeader = useCallback(
     ({ payload }: ChartTooltipRenderHeaderArguments) => {
       const name = payload?.[0]?.payload?.[xAxisKey];
-      return (
-        <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>
-      );
+      return <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>;
     },
     [xAxisKey],
   );
@@ -125,22 +99,25 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
 
   const isSingleLine = lines.length === 1;
   const isSinglePoint =
-    data.filter((point) => lines.every((line) => point[line] !== null))
-      .length === 1;
+    data.filter((point) => lines.every((line) => point[line] !== null)).length === 1;
 
   const [firstLine] = lines;
 
-  const activeDot = { strokeWidth: 1.5, r: 4, stroke: "white" };
+  const activeDot = {
+    strokeWidth: 2,
+    r: 4.5,
+    stroke: "hsl(var(--background))",
+  };
 
   return (
     <ChartContainer config={config} className={className}>
       <ComposedChart
         data={data}
         margin={{
-          top: 5,
-          right: 10,
-          left: 5,
-          bottom: 5,
+          top: 8,
+          right: 12,
+          left: 4,
+          bottom: 4,
         }}
       >
         <CartesianGrid vertical={false} {...DEFAULT_CHART_GRID_PROPS} />
@@ -174,10 +151,7 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
         <ChartTooltip
           isAnimationActive={false}
           content={
-            <ChartTooltipContent
-              renderHeader={tooltipHeader}
-              renderValue={renderTooltipValue}
-            />
+            <ChartTooltipContent renderHeader={tooltipHeader} renderValue={renderTooltipValue} />
           }
         />
 
@@ -221,7 +195,8 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
               stroke={config[firstLine].color}
               fill={`url(#chart-area-gradient-${snakeCase(firstLine)})`}
               connectNulls={connectNulls}
-              strokeWidth={1.5}
+              strokeWidth={2.2}
+              strokeLinecap="round"
               activeDot={activeDot}
               dot={
                 isSinglePoint
@@ -242,25 +217,22 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
             let strokeOpacity = 1;
 
             if (activeLine) {
-              strokeOpacity = isActive ? 1 : 0.4;
+              strokeOpacity = isActive ? 1 : 0.25;
             }
 
             return (
               <Line
                 key={line}
-                type="linear"
+                type="monotone"
                 dataKey={line}
                 stroke={config[line].color || ""}
-                dot={
-                  isSinglePoint
-                    ? { fill: config[line].color, strokeWidth: 0 }
-                    : false
-                }
+                dot={isSinglePoint ? { fill: config[line].color, strokeWidth: 0 } : false}
                 activeDot={activeDot}
                 connectNulls={connectNulls}
-                strokeWidth={1.5}
+                strokeWidth={isActive ? 2.4 : 2}
+                strokeLinecap="round"
                 strokeOpacity={strokeOpacity}
-                animationDuration={800}
+                animationDuration={700}
               />
             );
           })

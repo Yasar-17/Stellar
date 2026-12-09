@@ -1,26 +1,13 @@
 import React, { useState, useCallback, useMemo } from "react";
-import {
-  Radar,
-  RadarChart as RechartsRadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-} from "recharts";
+import { Radar, RadarChart as RechartsRadarChart, PolarGrid, PolarAngleAxis } from "recharts";
 import { ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-import {
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartTooltip,
-} from "@/ui/chart";
+import { ChartConfig, ChartContainer, ChartLegend, ChartTooltip } from "@/ui/chart";
 import ChartTooltipContent, {
   ChartTooltipRenderHeaderArguments,
 } from "@/shared/Charts/ChartTooltipContent/ChartTooltipContent";
 import ChartHorizontalLegend from "@/shared/Charts/ChartHorizontalLegend/ChartHorizontalLegend";
-import {
-  DEFAULT_CHART_TICK,
-  DEFAULT_CHART_GRID_PROPS,
-} from "@/constants/chart";
+import { DEFAULT_CHART_TICK, DEFAULT_CHART_GRID_PROPS } from "@/constants/chart";
 import { calculateChartTruncateLength, truncateChartLabel } from "@/lib/charts";
 import TooltipWrapper from "@/shared/TooltipWrapper/TooltipWrapper";
 import { useObserveResizeNode } from "@/hooks/useObserveResizeNode";
@@ -35,9 +22,7 @@ interface RadarChartProps {
   data: ChartDataPoint[];
   angleAxisKey?: string;
   renderTooltipValue?: (data: { value: ValueType }) => ValueType;
-  renderTooltipHeader?: (
-    args: ChartTooltipRenderHeaderArguments,
-  ) => React.ReactNode;
+  renderTooltipHeader?: (args: ChartTooltipRenderHeaderArguments) => React.ReactNode;
   showLegend?: boolean;
   legendClassName?: string;
   fillOpacity?: number;
@@ -53,13 +38,11 @@ const RadarChart: React.FunctionComponent<RadarChartProps> = ({
   renderTooltipHeader,
   showLegend = true,
   legendClassName = "mt-6 pt-0 flex size-full max-h-[34px] justify-center overflow-auto",
-  fillOpacity = 0.05,
+  fillOpacity = 0.16,
   className = "size-full h-[var(--chart-height)]",
 }) => {
   const [width, setWidth] = useState<number>(0);
-  const { ref } = useObserveResizeNode<HTMLDivElement>((node) =>
-    setWidth(node.clientWidth),
-  );
+  const { ref } = useObserveResizeNode<HTMLDivElement>((node) => setWidth(node.clientWidth));
   const [activeLine, setActiveLine] = useState<string | null>(null);
 
   const lines = useMemo(() => Object.keys(config), [config]);
@@ -67,9 +50,7 @@ const RadarChart: React.FunctionComponent<RadarChartProps> = ({
   const defaultTooltipHeader = useCallback(
     ({ payload }: ChartTooltipRenderHeaderArguments) => {
       const name = payload?.[0]?.payload?.[angleAxisKey];
-      return (
-        <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>
-      );
+      return <div className="comet-body-xs-accented truncate pb-1.5">{name}</div>;
     },
     [angleAxisKey],
   );
@@ -85,10 +66,7 @@ const RadarChart: React.FunctionComponent<RadarChartProps> = ({
       };
     }) => {
       const truncateLength = calculateChartTruncateLength({ width });
-      const truncatedLabel = truncateChartLabel(
-        props.payload.value,
-        truncateLength,
-      );
+      const truncatedLabel = truncateChartLabel(props.payload.value, truncateLength);
 
       return (
         <TooltipWrapper content={props.payload.value}>
@@ -106,18 +84,11 @@ const RadarChart: React.FunctionComponent<RadarChartProps> = ({
       <ChartContainer config={config} className="size-full">
         <RechartsRadarChart data={data} cy="45%" margin={{ top: 0, bottom: 0 }}>
           <PolarGrid {...DEFAULT_CHART_GRID_PROPS} />
-          <PolarAngleAxis
-            dataKey={angleAxisKey}
-            tick={renderPolarAngleAxis}
-            dy={3}
-          />
+          <PolarAngleAxis dataKey={angleAxisKey} tick={renderPolarAngleAxis} dy={3} />
           <ChartTooltip
             isAnimationActive={false}
             content={
-              <ChartTooltipContent
-                renderHeader={tooltipHeader}
-                renderValue={renderTooltipValue}
-              />
+              <ChartTooltipContent renderHeader={tooltipHeader} renderValue={renderTooltipValue} />
             }
           />
           {lines.map((line) => {
@@ -136,7 +107,8 @@ const RadarChart: React.FunctionComponent<RadarChartProps> = ({
                 stroke={config[line].color || ""}
                 fill={config[line].color || ""}
                 fillOpacity={fillOpacity}
-                strokeWidth={1.5}
+                strokeWidth={2}
+                dot={{ r: 2.5, fill: config[line].color || "", strokeWidth: 0 }}
                 animationDuration={600}
                 strokeOpacity={strokeOpacity}
               />
