@@ -22,3 +22,14 @@ python3 benchmarks/run_all_benchmarks.py --live --base-url http://localhost:5173
 ```
 
 Generated reports are saved under `benchmarks/results/latest_report.md` and `benchmarks/results/latest_results.json`.
+
+### Individual Suites
+
+Each benchmark script can also be executed standalone (offline `--dry-run` by default):
+
+```bash
+python3 benchmarks/bench_guardrails.py --dry-run
+python3 benchmarks/bench_semantic_cache.py --dry-run
+python3 benchmarks/bench_judge_agreement.py --dry-run
+python3 benchmarks/bench_resource_footprint.py --dry-run
+```
