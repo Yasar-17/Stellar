@@ -12,9 +12,9 @@
 
 ## ✨ What's Included
 
-- **Modern Minimal Studio UI** — Unified Light & Dark modes, 1-click theme toggle, `Cmd+K` / `Ctrl+K` Spotlight Command Palette, live system health popover, `?` keyboard shortcut reference, and refined chart visualizations (monotone area/line curves, rounded bar charts, radar plots, and tabular-num KPI tiles).
+- **Modern Minimal Studio UI (60:30:10 System)** — Cohesive Home-inspired floating cards (`--surface-1`) and structured cool-slate chrome (`--surface-2`) over a neutral canvas (`--surface-canvas`), unified Light & Dark modes, 1-click theme toggle, `Cmd+K` / `Ctrl+K` Spotlight Command Palette, live system health popover, `?` keyboard shortcut reference, and refined chart visualizations (luminous monotone area/line curves, rounded bar charts, radar plots, and tabular-num KPI tiles).
 - **Bento Project Home & Presets** — Project cockpit featuring telemetry curves, KPI summary cards, radial health breakdown, asset rankings, and 1-click dashboard presets (*RAG Quality & Grounding*, *Agent Reliability & Latency*, *LLM FinOps & Token Spend*) with chart-to-logs drill-downs.
-- **Deep Trace & Agent Inspector** — Live Tail polling, `j` / `k` keyboard triage, sticky trace telemetry bar, segmented **Waterfall | Flamegraph | Agent Graph** span visualizer, and side-by-side **RAG Grounding** view.
+- **Deep Trace & Agent Inspector** — Live Tail polling, `j` / `k` keyboard triage, sticky trace telemetry bar, luminous monotone area metric trends in Logs, segmented **Waterfall | Flamegraph | Agent Graph** span visualizer, and side-by-side **RAG Grounding** view.
 - **Unified OpenAI-Compatible Proxy & Redis Semantic Cache** — Drop-in `/api/v1/proxy/chat/completions` gateway with automatic ClickHouse trace/span logging (`TTFT`, tokens, latency, cost), fallback routing (`X-Stellar-Fallback-Model`), and sub-50ms Redis caching (`X-Stellar-Cache: true`).
 - **Active Guardrails & PII/Secrets Redaction** — Real-time validation for PII, prompt injection, API secrets, topic rules, and JSON schema contracts (`block` / `redact` / `log_only`) with an interactive Policy Builder & live sandbox UI.
 - **Playground Streaming & Statistical Evaluation** — Live `tok/s`, `TTFT`, token, and cost pills; Trace-to-Playground hydration; Experiment **Regression Spotlight**, inline word/line diffs, 95% bootstrap CIs, two-sided `p-value` significance badges, Quality-vs-Cost Pareto charts, and human-vs-judge **Cohen's Kappa ($\kappa$)** agreement in `SMEFlowPage`.
@@ -141,12 +141,15 @@ client = OpenAI(
 
 ### Seed Rich Sample Datasets & 30-Day Charts
 
-Populate existing projects with multi-turn sample datasets and smooth 30-day telemetry, threads, feedback scores, experiments, and presentation dashboards:
+Populate existing projects with multi-turn sample datasets and smooth, zero-error 30-day telemetry, threads, feedback scores, experiments, and presentation dashboards:
 
 ```bash
 cd stellar
 python3 scripts/seed_sample_datasets.py
-python3 scripts/seed_visualizations.py
+python3 scripts/seed_visualizations.py --force
+
+# Optional: include synthetic failed traces for error-filtering demos
+python3 scripts/seed_visualizations.py --force --with-errors
 ```
 
 ### CI/CD Regression Gate (`stellar-gate`)
