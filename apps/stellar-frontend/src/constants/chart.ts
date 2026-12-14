@@ -1,3 +1,4 @@
+/** Shared Recharts axis tick defaults (SVG text uses `fill`, never `stroke`, for sharp rendering). */
 export const DEFAULT_CHART_TICK = {
   fill: "var(--chart-tick-stroke)",
   stroke: "none",
@@ -7,6 +8,7 @@ export const DEFAULT_CHART_TICK = {
   lineHeight: "14px",
 };
 
+/** Shared dashed horizontal gridline properties for Recharts CartesianGrid and PolarGrid. */
 export const DEFAULT_CHART_GRID_PROPS = {
   stroke: "var(--chart-grid-stroke)",
   strokeDasharray: "3 3",

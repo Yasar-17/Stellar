@@ -68,6 +68,7 @@ const COST_METRIC_CONFIG: Record<
   },
 };
 
+/** Maps Logs KPI summary tabs (Traces, Errors, Avg duration, Total cost) to luminous chart configs. */
 export const getChartConfig = (
   kpiType: KpiMetricType,
   entityType: KpiEntityType,
