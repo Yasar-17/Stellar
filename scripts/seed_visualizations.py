@@ -507,9 +507,20 @@ def seed_dashboards(base_url: str, project_id: str, workspace: str = "default") 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed 30-day presentation-grade graphs and evaluation data.")
-    parser.add_argument("--base-url", default="http://localhost:5173/api")
-    parser.add_argument("--workspace", default="default")
+    parser = argparse.ArgumentParser(
+        description="Seed 30-day presentation-grade graphs and evaluation data.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "--base-url",
+        default="http://localhost:5173/api",
+        help="Base Stellar API URL.",
+    )
+    parser.add_argument(
+        "--workspace",
+        default="default",
+        help="Target Stellar workspace name.",
+    )
     parser.add_argument("--force", action="store_true", help="Reset and re-seed telemetry cleanly.")
     parser.add_argument("--with-errors", action="store_true", help="Include synthetic error traces.")
     args = parser.parse_args()

@@ -634,9 +634,20 @@ def seed_datasets(base_url: str, workspace: str = "default") -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed sample Stellar datasets across existing projects.")
-    parser.add_argument("--base-url", default="http://localhost:5173/api")
-    parser.add_argument("--workspace", default="default")
+    parser = argparse.ArgumentParser(
+        description="Seed sample Stellar datasets across existing projects.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "--base-url",
+        default="http://localhost:5173/api",
+        help="Base Stellar API URL.",
+    )
+    parser.add_argument(
+        "--workspace",
+        default="default",
+        help="Target Stellar workspace name.",
+    )
     args = parser.parse_args()
     seed_datasets(base_url=args.base_url, workspace=args.workspace)
 
