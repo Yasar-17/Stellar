@@ -7,13 +7,13 @@
 
 @layer base {
   :root {
-    /* Design system colors */
-    --primary: 239 89% 64%;
-    --primary-hover: 238 62% 51%;
-    --primary-active: 238 65% 43%;
-    --secondary: 240 93% 95%;
-    --primary-100: 235 85% 97%;
-    --primary-50: 240 71% 99%;
+    /* Design system colors — 60:30:10 Studio Ratio (Light Mode) */
+    --primary: 239 84% 59%;
+    --primary-hover: 239 76% 51%;
+    --primary-active: 239 76% 44%;
+    --secondary: 239 85% 96%;
+    --primary-100: 239 85% 97%;
+    --primary-50: 239 75% 99%;
     --white: #ffffff;
 
     --foreground-secondary: 224 71% 4%;
@@ -22,27 +22,27 @@
     --muted-disabled: 220 14% 96%;
 
     --muted-slate: 215 16% 47%;
-    --light-slate: 215 20% 65%;
-    --tree-line: 213 16% 88%;
+    --light-slate: 215 20% 62%;
+    --tree-line: 214 20% 88%;
     --slate-300: 213 27% 84%;
-    --border: 220 14% 91%;
+    --border: 220 18% 88%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --primary-foreground: 210 40% 98%;
 
     --background: 0 0% 100%;
-    --foreground: 222 25% 14%;
+    --foreground: 222 28% 13%;
     --loading-overlay: 0 0% 100%;
 
-    --soft-background: 220 20% 98%;
+    --soft-background: 220 27% 97%;
 
-    /* Layered Modern AI Studio surfaces (Light Mode) */
-    --surface-canvas: 220 20% 98%;
+    /* Layered 60:30:10 Studio surfaces (Light Mode) */
+    --surface-canvas: 220 27% 97%;
     --surface-1: 0 0% 100%;
-    --surface-2: 220 18% 96%;
-    --surface-glass: 0 0% 100% / 0.82;
-    --surface-glass-border: 214 32% 88% / 0.85;
-    --surface-highlight: 0 0% 100% / 0.9;
-    --studio-glow: 239 89% 64% / 0.08;
+    --surface-2: 220 23% 93.5%;
+    --surface-glass: 0 0% 100% / 0.86;
+    --surface-glass-border: 220 20% 86% / 0.85;
+    --surface-highlight: 0 0% 100% / 0.92;
+    --studio-glow: 239 84% 59% / 0.09;
 
     /* other colors */
     --tooltip: 224 17% 26%;
@@ -357,25 +357,25 @@
     --light-slate: 0, 0%, 64%;
     --tree-line: 0 0% 30%;
     --slate-300: 213 27% 84%;
-    --border: 222 14% 16%;
+    --border: 222 18% 18%;
     --secondary-foreground: 0, 0%, 10%;
     --primary-foreground: 0, 0%, 11%;
 
-    --background: 224 18% 8.5%;
-    --foreground: 214, 32%, 91%;
-    --loading-overlay: 224 22% 5%;
+    --background: 222 24% 10%;
+    --foreground: 214, 32%, 92%;
+    --loading-overlay: 222 32% 6%;
 
-    --soft-background: 224 22% 5%;
-    --accent-background: 224 16% 11%;
+    --soft-background: 222 32% 6%;
+    --accent-background: 222 20% 13%;
 
-    /* Layered Modern AI Studio surfaces (Dark Mode) */
-    --surface-canvas: 224 22% 5%;
-    --surface-1: 224 18% 8.5%;
-    --surface-2: 224 15% 12%;
-    --surface-glass: 224 20% 9% / 0.82;
-    --surface-glass-border: 220 18% 24% / 0.55;
-    --surface-highlight: 0 0% 100% / 0.05;
-    --studio-glow: 235 85% 65% / 0.14;
+    /* Layered 60:30:10 Studio surfaces (Dark Mode) */
+    --surface-canvas: 222 32% 6%;
+    --surface-1: 222 24% 10%;
+    --surface-2: 222 20% 14.5%;
+    --surface-glass: 222 26% 10% / 0.86;
+    --surface-glass-border: 220 20% 24% / 0.6;
+    --surface-highlight: 0 0% 100% / 0.06;
+    --studio-glow: 238 86% 67% / 0.16;
 
     /* other colors - Dark Mode */
     --tooltip: 0, 0%, 9%;

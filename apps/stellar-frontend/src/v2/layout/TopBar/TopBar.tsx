@@ -67,7 +67,7 @@ const TopBar: React.FC<TopBarProps> = () => {
 
   return (
     <>
-      <nav className="comet-header-height flex w-full items-center justify-between gap-4 border-b border-border/80 bg-surface-canvas/90 pl-4 pr-6 text-foreground backdrop-blur-md">
+      <nav className="comet-header-height flex w-full items-center justify-between gap-4 border-b border-border/80 bg-surface-1/90 pl-4 pr-6 text-foreground backdrop-blur-md">
         <div className="min-w-0 flex-1">
           <Breadcrumbs />
         </div>

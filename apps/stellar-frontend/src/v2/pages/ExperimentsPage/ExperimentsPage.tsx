@@ -24,29 +24,24 @@ const ExperimentsPage: React.FC = () => {
   const activeProjectId = useActiveProjectId();
   const resetDialogKeyRef = useRef(0);
   const [query] = useQueryParam("new", JsonParam);
-  const { activeTab, setTab, isTabPending } = useExperimentsTab(
-    activeProjectId ?? undefined,
-  );
+  const { activeTab, setTab, isTabPending } = useExperimentsTab(activeProjectId ?? undefined);
 
-  const [openDialog, setOpenDialog] = useState<boolean>(
-    Boolean(query?.experiment),
-  );
+  const [openDialog, setOpenDialog] = useState<boolean>(Boolean(query?.experiment));
 
   const {
     permissions: { canCreateExperiments },
   } = usePermissions();
 
-  const { data: existenceData, isPending: isExistencePending } =
-    useExperimentsList(
-      {
-        projectId: activeProjectId ?? undefined,
-        page: 1,
-        size: 1,
-      },
-      {
-        enabled: !!activeProjectId,
-      },
-    );
+  const { data: existenceData, isPending: isExistencePending } = useExperimentsList(
+    {
+      projectId: activeProjectId ?? undefined,
+      page: 1,
+      size: 1,
+    },
+    {
+      enabled: !!activeProjectId,
+    },
+  );
   const isEmpty = !isExistencePending && (existenceData?.total ?? 0) === 0;
 
   const handleNewExperimentClick = useCallback(() => {
@@ -58,19 +53,20 @@ const ExperimentsPage: React.FC = () => {
     <PageBodyScrollContainer>
       <div className="flex min-h-full w-fit min-w-full flex-col pt-4">
         <PageBodyStickyContainer
-          className="flex items-center justify-between pb-1"
+          className="mb-3 flex items-center justify-between border-b border-border/70 pb-3.5 pt-2"
           direction="horizontal"
           limitWidth
         >
-          <h1 className="comet-body-accented truncate break-words">
-            Experiments
-          </h1>
+          <div className="min-w-0 space-y-0.5">
+            <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+              Experiments
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Benchmark prompt &amp; model variants with diffs, bootstrap CIs, and Pareto analysis.
+            </p>
+          </div>
           {canCreateExperiments && (
-            <Button
-              variant="default"
-              size="xs"
-              onClick={handleNewExperimentClick}
-            >
+            <Button variant="default" size="xs" onClick={handleNewExperimentClick}>
               <Plus className="mr-1 size-4" />
               Create experiment
             </Button>
@@ -84,21 +80,13 @@ const ExperimentsPage: React.FC = () => {
             description={
               "Get started by creating your first experiment.\nCompare prompts and models, evaluate results, and track performance over time."
             }
-            primaryActionLabel={
-              canCreateExperiments ? "Create your first experiment" : undefined
-            }
-            onPrimaryAction={
-              canCreateExperiments ? handleNewExperimentClick : undefined
-            }
+            primaryActionLabel={canCreateExperiments ? "Create your first experiment" : undefined}
+            onPrimaryAction={canCreateExperiments ? handleNewExperimentClick : undefined}
             docsUrl={buildDocsUrl("/evaluation/overview")}
           />
         ) : (
           <>
-            <PageBodyStickyContainer
-              className="pb-1 pt-3"
-              direction="horizontal"
-              limitWidth
-            >
+            <PageBodyStickyContainer className="pb-1 pt-3" direction="horizontal" limitWidth>
               {isTabPending ? (
                 // Hidden until the tab is chosen, so it doesn't flash the
                 // fallback tab first.
@@ -121,11 +109,7 @@ const ExperimentsPage: React.FC = () => {
               )}
             </PageBodyStickyContainer>
             {isTabPending ? (
-              <PageBodyStickyContainer
-                className="pt-4"
-                direction="horizontal"
-                limitWidth
-              >
+              <PageBodyStickyContainer className="pt-4" direction="horizontal" limitWidth>
                 <Skeleton className="h-[208px] w-full min-w-[400px] rounded-md" />
               </PageBodyStickyContainer>
             ) : (

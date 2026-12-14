@@ -1,12 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { ColumnPinningState, ColumnSort } from "@tanstack/react-table";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import useLocalStorageState from "use-local-storage-state";
 import { Plus } from "lucide-react";
 
@@ -37,12 +32,7 @@ import {
 } from "@/shared/DataTable/utils";
 import { convertColumnDataToColumn } from "@/lib/table";
 import useQueryParamAndLocalStorageState from "@/hooks/useQueryParamAndLocalStorageState";
-import {
-  COLUMN_NAME_ID,
-  COLUMN_SELECT_ID,
-  COLUMN_TYPE,
-  ColumnData,
-} from "@/types/shared";
+import { COLUMN_NAME_ID, COLUMN_SELECT_ID, COLUMN_TYPE, ColumnData } from "@/types/shared";
 import { GuardrailPolicy, GuardrailPolicyRuleType } from "@/types/guardrails";
 import {
   GUARDRAIL_RULE_TYPES_ORDER,
@@ -93,9 +83,7 @@ const DEFAULT_COLUMNS_ORDER: string[] = [
 
 /** Sorted into one order so two policies with the same rules read the same way. */
 const getRuleTypes = (policy: GuardrailPolicy): GuardrailPolicyRuleType[] =>
-  GUARDRAIL_RULE_TYPES_ORDER.filter((type) =>
-    policy.rules.some((rule) => rule.type === type),
-  );
+  GUARDRAIL_RULE_TYPES_ORDER.filter((type) => policy.rules.some((rule) => rule.type === type));
 
 const GuardrailsPage: React.FunctionComponent = () => {
   const workspaceName = useAppStore((state) => state.activeWorkspaceName);
@@ -111,11 +99,9 @@ const GuardrailsPage: React.FunctionComponent = () => {
 
   // Which policy is open, in the URL: a policy has no route of its own, so this is what a link to
   // one resolves through.
-  const [openedPolicyId, setOpenedPolicyId] = useQueryParam(
-    GUARDRAILS_POLICY_PARAM,
-    StringParam,
-    { updateType: "replaceIn" },
-  );
+  const [openedPolicyId, setOpenedPolicyId] = useQueryParam(GUARDRAILS_POLICY_PARAM, StringParam, {
+    updateType: "replaceIn",
+  });
 
   const columnsDef: ColumnData<GuardrailPolicy>[] = useMemo(
     () => [
@@ -150,8 +136,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
         type: COLUMN_TYPE.category,
         cell: TagCell as never,
         accessorFn: (row) =>
-          GuardrailExecutionScopeLabelMap[row.execution_scope] ??
-          row.execution_scope,
+          GuardrailExecutionScopeLabelMap[row.execution_scope] ?? row.execution_scope,
         customMeta: {
           variantMap: GuardrailExecutionScopeTagVariantMap,
         },
@@ -185,19 +170,13 @@ const GuardrailsPage: React.FunctionComponent = () => {
   const [page = 1, setPage] = useQueryParam("page", NumberParam, {
     updateType: "replaceIn",
   });
-  const [selectionParam, setRowSelection] = useQueryParam(
-    "selection",
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [selectionParam, setRowSelection] = useQueryParam("selection", JsonParam, {
+    updateType: "replaceIn",
+  });
   // A hand-edited link can carry selection=null, which a destructuring default does not cover.
   const rowSelection = useMemo(() => selectionParam ?? {}, [selectionParam]);
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: PAGINATION_SIZE_KEY,
     queryKey: "size",
     defaultValue: 10,
@@ -205,9 +184,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
     syncQueryWithLocalStorageOnInit: true,
   });
 
-  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<
-    ColumnSort[]
-  >({
+  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<ColumnSort[]>({
     localStorageKey: COLUMNS_SORT_KEY,
     queryKey: "sorting",
     defaultValue: [],
@@ -229,17 +206,11 @@ const GuardrailsPage: React.FunctionComponent = () => {
     );
 
   const policies = useMemo(() => data?.content ?? [], [data?.content]);
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
   const total = data?.total ?? 0;
   // Only the names on this page, which is enough to stop the obvious "(copy)" collisions; a clash
   // with a policy on another page still surfaces as an inline error on the name field.
-  const policyNames = useMemo(
-    () => policies.map((policy) => policy.name),
-    [policies],
-  );
+  const policyNames = useMemo(() => policies.map((policy) => policy.name), [policies]);
 
   const policyOnPage = useMemo(
     () => policies.find((policy) => policy.id === openedPolicyId),
@@ -248,41 +219,27 @@ const GuardrailsPage: React.FunctionComponent = () => {
 
   // Looked up by id only once the list has answered without it: a link to a policy on this page
   // needs no second request.
-  const isPolicyLookupEnabled =
-    Boolean(openedPolicyId) && !isPending && !policyOnPage;
+  const isPolicyLookupEnabled = Boolean(openedPolicyId) && !isPending && !policyOnPage;
   const {
     data: fetchedPolicy,
     error: policyLookupError,
     isFetching: isPolicyLookupFetching,
-  } = useGuardrailPolicyById(
-    { policyId: openedPolicyId! },
-    { enabled: isPolicyLookupEnabled },
-  );
+  } = useGuardrailPolicyById({ policyId: openedPolicyId! }, { enabled: isPolicyLookupEnabled });
 
   // A link to a policy that was deleted, or that failed to load, drops the id from the URL rather
   // than leaving a panel that never opens; opening the row again retries. Only the lookup that
   // just ran counts: a disabled one still reports an earlier failure for the same id, which would
   // close the policy when it is opened from the list.
   useEffect(() => {
-    if (!policyLookupError || !isPolicyLookupEnabled || isPolicyLookupFetching)
-      return;
+    if (!policyLookupError || !isPolicyLookupEnabled || isPolicyLookupFetching) return;
 
     setOpenedPolicyId(undefined);
     toast({
       title: "Policy could not be opened",
-      description: getApiErrorMessage(
-        policyLookupError,
-        "Failed to load the policy",
-      ),
+      description: getApiErrorMessage(policyLookupError, "Failed to load the policy"),
       variant: "destructive",
     });
-  }, [
-    policyLookupError,
-    isPolicyLookupEnabled,
-    isPolicyLookupFetching,
-    setOpenedPolicyId,
-    toast,
-  ]);
+  }, [policyLookupError, isPolicyLookupEnabled, isPolicyLookupFetching, setOpenedPolicyId, toast]);
 
   // The last copy of the open policy seen, so the panel, and whatever is typed in it, stays while a
   // refetch moves the policy off this page and it is looked up by id.
@@ -292,8 +249,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
     if (latestOpenedPolicy) setLastOpenedPolicy(latestOpenedPolicy);
   }, [latestOpenedPolicy]);
   const openedPolicy =
-    latestOpenedPolicy ??
-    (lastOpenedPolicy?.id === openedPolicyId ? lastOpenedPolicy : undefined);
+    latestOpenedPolicy ?? (lastOpenedPolicy?.id === openedPolicyId ? lastOpenedPolicy : undefined);
 
   const selectedPolicies = useMemo(
     () => policies.filter((policy) => rowSelection[policy.id]),
@@ -307,18 +263,16 @@ const GuardrailsPage: React.FunctionComponent = () => {
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
+  });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
     {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
+      defaultValue: {},
     },
   );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
-  });
 
   // There is no detail page: the whole policy fits in the panel, so a row click, or Edit in the
   // row menu, opens it and puts its id in the URL.
@@ -334,17 +288,12 @@ const GuardrailsPage: React.FunctionComponent = () => {
 
   const columns = useMemo(
     () => [
-      ...(canUpdateGuardrailPolicies
-        ? [generateSelectColumDef<GuardrailPolicy>()]
-        : []),
-      ...convertColumnDataToColumn<GuardrailPolicy, GuardrailPolicy>(
-        columnsDef,
-        {
-          columnsOrder,
-          selectedColumns,
-          sortableColumns: sortableBy,
-        },
-      ),
+      ...(canUpdateGuardrailPolicies ? [generateSelectColumDef<GuardrailPolicy>()] : []),
+      ...convertColumnDataToColumn<GuardrailPolicy, GuardrailPolicy>(columnsDef, {
+        columnsOrder,
+        selectedColumns,
+        sortableColumns: sortableBy,
+      }),
       ...(canUpdateGuardrailPolicies
         ? [
             generateActionsColumDef({
@@ -395,26 +344,30 @@ const GuardrailsPage: React.FunctionComponent = () => {
 
   const handleCreateClick = useCallback(() => setOpenCreatePanel(true), []);
 
-  const isTableLoading =
-    isPending || (isPlaceholderData && policies.length === 0);
+  const isTableLoading = isPending || (isPlaceholderData && policies.length === 0);
   // Only a workspace with no policies at all is empty: a page past the end has none either.
   const isEmpty = !isTableLoading && !isError && !search && total === 0;
   const isLoadError = isError && !data;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="comet-body-accented truncate break-words">Policies</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Guardrails &amp; Policies
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Real-time PII masking, secrets scanning, prompt-injection defense, and compliance rules.
+          </p>
+        </div>
         {!isEmpty && canUpdateGuardrailPolicies && (
           <Button variant="default" size="xs" onClick={handleCreateClick}>
             <Plus className="mr-1 size-4" />
             Create policy
           </Button>
         )}
-      </div>
-      <GuardrailSafetyMetricsBar
-        onOpenBuilder={() => setOpenSafetyBuilder(true)}
-      />
+      </header>
+      <GuardrailSafetyMetricsBar onOpenBuilder={() => setOpenSafetyBuilder(true)} />
       {isLoadError ? (
         <NoData
           title="Policies could not be loaded"
@@ -487,9 +440,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
             columnPinning={DEFAULT_COLUMN_PINNING}
             noData={<DataTableNoMatchingData />}
             showSkeleton={isTableLoading}
-            showLoadingOverlay={
-              !isTableLoading && isPlaceholderData && isFetching
-            }
+            showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
           />
           <div className="py-4">
             <DataTablePagination
@@ -502,11 +453,7 @@ const GuardrailsPage: React.FunctionComponent = () => {
           </div>
         </>
       )}
-      <GuardrailPolicyPanel
-        mode="create"
-        open={openCreatePanel}
-        setOpen={setOpenCreatePanel}
-      />
+      <GuardrailPolicyPanel mode="create" open={openCreatePanel} setOpen={setOpenCreatePanel} />
       <GuardrailPolicyPanel
         mode="duplicate"
         policy={policyToDuplicate}

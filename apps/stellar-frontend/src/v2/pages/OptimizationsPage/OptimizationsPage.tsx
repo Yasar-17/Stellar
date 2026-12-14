@@ -2,12 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import useLocalStorageState from "use-local-storage-state";
 import { RowSelectionState } from "@tanstack/react-table";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import DataTable from "@/shared/DataTable/DataTable";
 import DataTablePagination from "@/shared/DataTablePagination/DataTablePagination";
 import DataTableNoMatchingData from "@/shared/DataTableNoData/DataTableNoMatchingData";
@@ -22,10 +17,7 @@ import { ChipDefinition } from "@/shared/filter-chips/types";
 import { OPTIMIZATION_STATUS_OPTIONS } from "@/lib/optimizations";
 import AddOptimizationDialog from "@/v2/pages/OptimizationsPage/AddOptimizationDialog/AddOptimizationDialog";
 import OptimizationRowActionsCell from "@/v2/pages/OptimizationsPage/OptimizationRowActionsCell";
-import {
-  generateActionsColumDef,
-  generateSelectColumDef,
-} from "@/shared/DataTable/utils";
+import { generateActionsColumDef, generateSelectColumDef } from "@/shared/DataTable/utils";
 import OptimizationsEmptyState from "@/v2/pages/OptimizationsPage/OptimizationsEmptyState";
 import OptimizationsToolbar from "@/v2/pages/OptimizationsPage/OptimizationsToolbar";
 import PageEmptyState from "@/shared/PageEmptyState/PageEmptyState";
@@ -62,11 +54,7 @@ const OptimizationsPage: React.FunctionComponent = () => {
   const [openDialog, setOpenDialog] = useState<boolean>(false);
 
   const {
-    permissions: {
-      canViewDatasets,
-      canDeleteOptimizationRuns,
-      canUseOptimizationStudio,
-    },
+    permissions: { canViewDatasets, canDeleteOptimizationRuns, canUseOptimizationStudio },
   } = usePermissions();
 
   const [search = "", setSearch] = useQueryParam("search", StringParam, {
@@ -84,11 +72,9 @@ const OptimizationsPage: React.FunctionComponent = () => {
   const [newRunFlag, setNewRunFlag] = useQueryParam("new", StringParam, {
     updateType: "replaceIn",
   });
-  const [templateParam, setTemplateParam] = useQueryParam(
-    "template",
-    StringParam,
-    { updateType: "replaceIn" },
-  );
+  const [templateParam, setTemplateParam] = useQueryParam("template", StringParam, {
+    updateType: "replaceIn",
+  });
   const [rerunParam, setRerunParam] = useQueryParam("rerun", StringParam, {
     updateType: "replaceIn",
   });
@@ -96,8 +82,7 @@ const OptimizationsPage: React.FunctionComponent = () => {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const datasetId = useMemo(
-    () =>
-      filters.find((f: Filter) => f.field === COLUMN_DATASET_ID)?.value || "",
+    () => filters.find((f: Filter) => f.field === COLUMN_DATASET_ID)?.value || "",
     [filters],
   );
 
@@ -181,18 +166,16 @@ const OptimizationsPage: React.FunctionComponent = () => {
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
+  });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
     {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
+      defaultValue: {},
     },
   );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
-  });
 
   const {
     optimizations,
@@ -272,9 +255,7 @@ const OptimizationsPage: React.FunctionComponent = () => {
   }, []);
 
   const isTableLoading =
-    isExistencePending ||
-    isPending ||
-    (isPlaceholderData && optimizations.length === 0);
+    isExistencePending || isPending || (isPlaceholderData && optimizations.length === 0);
 
   const handleClearFilters = useCallback(() => {
     setSearch(undefined);
@@ -288,35 +269,34 @@ const OptimizationsPage: React.FunctionComponent = () => {
   }, [setNewRunFlag, setTemplateParam, setRerunParam]);
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">
-          Optimization runs
-        </h1>
-      </div>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Optimization runs
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Track evolutionary and GEPA prompt-optimization trials across evaluation metrics.
+          </p>
+        </div>
+      </header>
       {isEmpty ? (
         canUseOptimizationStudio ? (
-          <OptimizationsEmptyState
-            onOptimizeViaSdkClick={handleNewOptimizationClick}
-          />
+          <OptimizationsEmptyState onOptimizeViaSdkClick={handleNewOptimizationClick} />
         ) : (
           <PageEmptyState
             lightImageUrl={emptyOptStudioLightUrl}
             darkImageUrl={emptyOptStudioDarkUrl}
             title="No optimization runs yet"
             description="Try different prompt versions and see what performs best. Optimization runs help you improve accuracy, consistency, and user experience."
-            docsUrl={buildDocsUrl(
-              "/development/optimization-runs/optimization_studio",
-            )}
+            docsUrl={buildDocsUrl("/development/optimization-runs/optimization_studio")}
           />
         )
       ) : (
         <>
           {canUseOptimizationStudio && !isTableLoading && (
             <>
-              <StudioTemplates
-                onOptimizeViaSdkClick={handleNewOptimizationClick}
-              />
+              <StudioTemplates onOptimizeViaSdkClick={handleNewOptimizationClick} />
               <Separator className="my-3" />
             </>
           )}
@@ -360,17 +340,11 @@ const OptimizationsPage: React.FunctionComponent = () => {
               }}
               noData={
                 <DataTableNoMatchingData
-                  onClearFilters={
-                    search || filters.length > 0
-                      ? handleClearFilters
-                      : undefined
-                  }
+                  onClearFilters={search || filters.length > 0 ? handleClearFilters : undefined}
                 />
               }
               showSkeleton={isTableLoading}
-              showLoadingOverlay={
-                !isTableLoading && isPlaceholderData && isFetching
-              }
+              showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
             />
             <div className="py-4">
               <DataTablePagination

@@ -84,6 +84,7 @@ def seed_presentation_telemetry(
     project_id: str,
     workspace: str = "default",
     force: bool = False,
+    with_errors: bool = False,
 ) -> None:
     _, existing, _ = _api(
         base_url,
@@ -137,8 +138,8 @@ def seed_presentation_telemetry(
         base_concise = 0.69 + 0.22 * (progress ** 0.9) + 0.015 * math.sin(progress * 6.0)
         base_thr_sat = 0.68 + 0.26 * (progress ** 0.85)
         base_thr_res = 0.70 + 0.25 * (progress ** 0.85)
-        # 5) Realistic small error bump mid-month (~10% around progress 0.38..0.48), else <= 2%
-        err_prob = 0.11 if 0.36 <= progress <= 0.48 else 0.015
+        # 5) Keep error count clean (0) by default for presentation-ready workspaces
+        err_prob = (0.11 if 0.36 <= progress <= 0.48 else 0.015) if with_errors else 0.0
 
         for s_idx in range(session_count):
             if days_ago == 0:
@@ -510,13 +511,14 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://localhost:5173/api")
     parser.add_argument("--workspace", default="default")
     parser.add_argument("--force", action="store_true", help="Reset and re-seed telemetry cleanly.")
+    parser.add_argument("--with-errors", action="store_true", help="Include synthetic error traces.")
     args = parser.parse_args()
 
     default_project_id = "0190babc-62a0-71d2-832a-0feffa4676eb"
     demo_project_id = "01a24a71-b722-71be-867b-d849c35d3b61"
 
-    seed_presentation_telemetry(args.base_url, "Default Project", default_project_id, args.workspace, force=args.force)
-    seed_presentation_telemetry(args.base_url, "Stellar Demo Agent Observability", demo_project_id, args.workspace, force=args.force)
+    seed_presentation_telemetry(args.base_url, "Default Project", default_project_id, args.workspace, force=args.force, with_errors=args.with_errors)
+    seed_presentation_telemetry(args.base_url, "Stellar Demo Agent Observability", demo_project_id, args.workspace, force=args.force, with_errors=args.with_errors)
     seed_paired_experiments(args.base_url, default_project_id, "Default Project", args.workspace)
     seed_dashboards(args.base_url, default_project_id, args.workspace)
 

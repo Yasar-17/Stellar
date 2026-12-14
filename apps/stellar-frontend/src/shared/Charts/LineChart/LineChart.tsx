@@ -24,7 +24,7 @@ type AreaFill = {
   fadeOffset: string;
 };
 
-const DEFAULT_AREA_FILL: AreaFill = { opacity: 0.24, fadeOffset: "92%" };
+const DEFAULT_AREA_FILL: AreaFill = { opacity: 0.34, fadeOffset: "96%" };
 
 const defaultRenderTooltipValue = ({ value }: { value: ValueType }) => value;
 
@@ -181,6 +181,11 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
                   offset="0%"
                   stopColor={config[firstLine].color}
                   stopOpacity={areaFill.opacity}
+                ></stop>
+                <stop
+                  offset="55%"
+                  stopColor={config[firstLine].color}
+                  stopOpacity={Math.max(0.06, areaFill.opacity * 0.28)}
                 ></stop>
                 <stop
                   offset={areaFill.fadeOffset}

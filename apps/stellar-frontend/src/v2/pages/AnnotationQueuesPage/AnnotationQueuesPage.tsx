@@ -1,10 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import { keepPreviousData } from "@tanstack/react-query";
 import useLocalStorageState from "use-local-storage-state";
 import { Plus } from "lucide-react";
@@ -65,10 +60,7 @@ import {
   ColumnData,
   ROW_HEIGHT,
 } from "@/types/shared";
-import {
-  AnnotationQueue,
-  ANNOTATION_QUEUE_SCOPE,
-} from "@/types/annotation-queues";
+import { AnnotationQueue, ANNOTATION_QUEUE_SCOPE } from "@/types/annotation-queues";
 import useQueryParamAndLocalStorageState from "@/hooks/useQueryParamAndLocalStorageState";
 import { capitalizeFirstLetter } from "@/lib/utils";
 
@@ -253,9 +245,7 @@ export const AnnotationQueuesPage: React.FC = () => {
     updateType: "replaceIn",
   });
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: PAGINATION_SIZE_KEY,
     queryKey: "size",
     defaultValue: 10,
@@ -279,28 +269,23 @@ export const AnnotationQueuesPage: React.FC = () => {
       ),
     },
   );
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
-  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(
-    COLUMNS_SORT_KEY,
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
     {
-      defaultValue: [
-        {
-          id: "last_updated_at",
-          desc: true,
-        },
-      ],
+      defaultValue: {},
     },
   );
+  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(COLUMNS_SORT_KEY, {
+    defaultValue: [
+      {
+        id: "last_updated_at",
+        desc: true,
+      },
+    ],
+  });
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
@@ -325,19 +310,14 @@ export const AnnotationQueuesPage: React.FC = () => {
   );
 
   const rows = useMemo(() => data?.content ?? [], [data?.content]);
-  const sortableBy = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
 
   const selectedRows = useMemo(() => {
     return rows.filter((row) => rowSelection[row.id]);
   }, [rowSelection, rows]);
 
   const noData = !search && filters.length === 0;
-  const noDataText = noData
-    ? "There are no annotation queues yet"
-    : "No search results";
+  const noDataText = noData ? "There are no annotation queues yet" : "No search results";
 
   const handleNewQueue = useCallback(() => {
     setOpenDialog(true);
@@ -368,23 +348,18 @@ export const AnnotationQueuesPage: React.FC = () => {
     () =>
       isAutomationEnabled
         ? DEFAULT_COLUMNS
-        : DEFAULT_COLUMNS.filter(
-            (column) => column.id !== AUTOMATION_COLUMN_ID,
-          ),
+        : DEFAULT_COLUMNS.filter((column) => column.id !== AUTOMATION_COLUMN_ID),
     [isAutomationEnabled],
   );
 
   const columns = useMemo(() => {
     return [
       generateSelectColumDef<AnnotationQueue>(),
-      ...convertColumnDataToColumn<AnnotationQueue, AnnotationQueue>(
-        visibleColumns,
-        {
-          columnsOrder,
-          selectedColumns,
-          sortableColumns: sortableBy,
-        },
-      ),
+      ...convertColumnDataToColumn<AnnotationQueue, AnnotationQueue>(visibleColumns, {
+        columnsOrder,
+        selectedColumns,
+        sortableColumns: sortableBy,
+      }),
       {
         accessorKey: "annotate_queue",
         header: "",
@@ -423,18 +398,23 @@ export const AnnotationQueuesPage: React.FC = () => {
   const isEmpty = !isTableLoading && noData && rows.length === 0 && page === 1;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">
-          Annotation queues
-        </h1>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Annotation queues
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Review traces with domain experts and calibrate Cohen&apos;s Kappa judge agreement.
+          </p>
+        </div>
         {canCreateAnnotationQueues && (
           <Button size="xs" onClick={handleNewQueue}>
             <Plus className="mr-1 size-4" />
             Create queue
           </Button>
         )}
-      </div>
+      </header>
       {isEmpty ? (
         <PageEmptyState
           lightImageUrl={emptyAnnotationQueuesLightUrl}
@@ -443,12 +423,8 @@ export const AnnotationQueuesPage: React.FC = () => {
           description={
             "Get started by creating a queue for human review.\nOrganize traces and threads, label outputs, and gather feedback to improve performance."
           }
-          primaryActionLabel={
-            canCreateAnnotationQueues ? "Create your first queue" : undefined
-          }
-          onPrimaryAction={
-            canCreateAnnotationQueues ? handleNewQueue : undefined
-          }
+          primaryActionLabel={canCreateAnnotationQueues ? "Create your first queue" : undefined}
+          onPrimaryAction={canCreateAnnotationQueues ? handleNewQueue : undefined}
           docsUrl={buildDocsUrl("/evaluation/advanced/annotation_queues")}
         />
       ) : (
@@ -477,10 +453,7 @@ export const AnnotationQueuesPage: React.FC = () => {
                   <Separator orientation="vertical" className="mx-2 h-4" />
                 </>
               )}
-              <DataTableRowHeightSelector
-                type={height as ROW_HEIGHT}
-                setType={setHeight}
-              />
+              <DataTableRowHeightSelector type={height as ROW_HEIGHT} setType={setHeight} />
               <ColumnsButton
                 columns={visibleColumns}
                 selectedColumns={selectedColumns}
@@ -506,9 +479,7 @@ export const AnnotationQueuesPage: React.FC = () => {
             onRowClick={handleRowClick}
             stickyHeader
             showSkeleton={isTableLoading}
-            showLoadingOverlay={
-              !isTableLoading && isPlaceholderData && isFetching
-            }
+            showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
           />
           <div className="py-4">
             <DataTablePagination

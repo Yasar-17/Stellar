@@ -31,10 +31,17 @@ const LogsPageContent: React.FunctionComponent<LogsPageContentProps> = ({
   return (
     <PageBodyScrollContainer>
       <PageBodyStickyContainer
-        className="mb-3 mt-6 flex items-center justify-between"
+        className="mb-3 mt-5 flex items-center justify-between border-b border-border/70 pb-3"
         direction="horizontal"
       >
-        <h1 className="comet-body-accented truncate break-words">Logs</h1>
+        <div className="min-w-0 space-y-0.5">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Logs
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Trace requests, span waterfalls, token cost, and conversation threads in real time.
+          </p>
+        </div>
       </PageBodyStickyContainer>
       {needsDefaultResolution ? (
         <Loader />

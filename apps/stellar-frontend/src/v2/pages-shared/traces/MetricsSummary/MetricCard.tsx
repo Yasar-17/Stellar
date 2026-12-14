@@ -28,8 +28,41 @@ const formatDeltaMagnitude = (value: number): string => {
   return parseFloat(abs.toFixed(precision)).toString();
 };
 
+export type MetricCardTone = "indigo" | "rose" | "sky" | "emerald";
+
+const TONE_CLASSES: Record<
+  MetricCardTone,
+  {
+    iconBg: string;
+    iconText: string;
+    activeTopBar: string;
+  }
+> = {
+  indigo: {
+    iconBg: "border-indigo-500/20 bg-indigo-500/10",
+    iconText: "text-indigo-600 dark:text-indigo-400",
+    activeTopBar: "before:bg-indigo-500",
+  },
+  rose: {
+    iconBg: "border-rose-500/20 bg-rose-500/10",
+    iconText: "text-rose-600 dark:text-rose-400",
+    activeTopBar: "before:bg-rose-500",
+  },
+  sky: {
+    iconBg: "border-sky-500/20 bg-sky-500/10",
+    iconText: "text-sky-600 dark:text-sky-400",
+    activeTopBar: "before:bg-sky-500",
+  },
+  emerald: {
+    iconBg: "border-emerald-500/20 bg-emerald-500/10",
+    iconText: "text-emerald-600 dark:text-emerald-400",
+    activeTopBar: "before:bg-emerald-500",
+  },
+};
+
 export type MetricCardProps = {
   icon: LucideIcon;
+  tone?: MetricCardTone;
   label: string;
   value: string;
   currentRaw?: number | null;
@@ -47,6 +80,7 @@ export type MetricCardProps = {
 
 const MetricCard: React.FC<MetricCardProps> = ({
   icon: Icon,
+  tone = "indigo",
   label,
   value,
   currentRaw,
@@ -61,11 +95,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
   testId,
   deltaUnit = "%",
 }) => {
-  const delta = computeDelta(
-    currentRaw ?? null,
-    previousRaw ?? null,
-    deltaUnit,
-  );
+  const delta = computeDelta(currentRaw ?? null, previousRaw ?? null, deltaUnit);
 
   const renderChange = () => {
     if (delta === undefined || !isFinite(delta)) return null;
@@ -82,12 +112,7 @@ const MetricCard: React.FC<MetricCardProps> = ({
         : "text-chart-red"
       : "text-muted-slate";
     return (
-      <span
-        className={cn(
-          "inline-flex items-center gap-1 text-xs font-medium",
-          colorClass,
-        )}
-      >
+      <span className={cn("inline-flex items-center gap-1 text-xs font-medium", colorClass)}>
         <ChangeIcon className="size-3" />
         {`${formatDeltaMagnitude(delta)}${deltaUnit}`}
       </span>
@@ -95,32 +120,45 @@ const MetricCard: React.FC<MetricCardProps> = ({
   };
 
   const iconOnly = hideLabel && hideValue && hideDelta;
+  const toneStyle = TONE_CLASSES[tone];
 
   return (
     <div
       className={cn(
-        "flex h-11 cursor-pointer items-center border px-4 transition-colors [&:not(:last-child)]:-mr-px",
+        "relative flex h-12 cursor-pointer items-center border-b border-r border-border/80 px-4 transition-all duration-150 ease-studio last:border-r-0",
         iconOnly ? "justify-center" : "justify-between",
-        selected ? "bg-background" : "bg-soft-background hover:bg-background",
+        selected
+          ? cn(
+              "bg-surface-1 before:absolute before:inset-x-0 before:top-0 before:h-[2.5px]",
+              toneStyle.activeTopBar,
+            )
+          : "bg-surface-2/55 hover:bg-surface-1/80",
         className,
       )}
       onClick={onClick}
       data-testid={testId}
     >
-      <div
-        className={cn(
-          "flex min-w-0 items-center",
-          iconOnly ? "gap-0" : "gap-3",
-        )}
-      >
-        <Icon className="size-4 shrink-0 text-muted-slate" />
+      <div className={cn("flex min-w-0 items-center", iconOnly ? "gap-0" : "gap-2.5")}>
+        <span
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors",
+            selected ? toneStyle.iconBg : "border-border/70 bg-surface-1/80",
+          )}
+        >
+          <Icon
+            className={cn(
+              "size-3.5 shrink-0",
+              selected ? toneStyle.iconText : "text-muted-foreground",
+            )}
+          />
+        </span>
         {!iconOnly && (
           <div className="flex min-w-0 items-center gap-2">
             {!hideLabel && (
               <span
                 className={cn(
-                  "comet-body-s min-w-0 truncate",
-                  selected ? "text-foreground" : "text-muted-slate",
+                  "text-xs font-medium min-w-0 truncate",
+                  selected ? "text-muted-foreground" : "text-muted-slate",
                 )}
               >
                 {label}
@@ -129,9 +167,9 @@ const MetricCard: React.FC<MetricCardProps> = ({
             {!hideValue && (
               <span
                 className={cn(
-                  "comet-body-s min-w-0 truncate",
-                  selected ? "text-foreground" : "text-muted-slate",
-                  value === "N/A" && "comet-body-xs text-light-slate",
+                  "text-sm font-semibold tabular-nums min-w-0 truncate",
+                  selected ? "text-foreground" : "text-foreground/80",
+                  value === "N/A" && "text-xs font-normal text-light-slate",
                 )}
                 data-testid={testId ? `${testId}-value` : undefined}
               >

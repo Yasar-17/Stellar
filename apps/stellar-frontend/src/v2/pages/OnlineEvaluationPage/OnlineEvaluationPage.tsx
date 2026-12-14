@@ -1,10 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import useLocalStorageState from "use-local-storage-state";
 import { keepPreviousData } from "@tanstack/react-query";
 import {
@@ -24,10 +19,7 @@ import {
 } from "@/types/shared";
 import { EvaluatorsRule, UI_EVALUATORS_RULE_TYPE } from "@/types/automations";
 import { convertColumnDataToColumn, migrateSelectedColumns } from "@/lib/table";
-import {
-  generateActionsColumDef,
-  generateSelectColumDef,
-} from "@/shared/DataTable/utils";
+import { generateActionsColumDef, generateSelectColumDef } from "@/shared/DataTable/utils";
 import useQueryParamAndLocalStorageState from "@/hooks/useQueryParamAndLocalStorageState";
 import SearchInput from "@/shared/SearchInput/SearchInput";
 import { Separator } from "@/ui/separator";
@@ -116,8 +108,7 @@ const DEFAULT_COLUMNS: ColumnData<EvaluatorsRule>[] = [
 ];
 
 const FILTER_COLUMNS = DEFAULT_COLUMNS.filter(
-  (col) =>
-    col.id !== "type" && col.id !== "enabled" && col.id !== "sampling_rate",
+  (col) => col.id !== "type" && col.id !== "enabled" && col.id !== "sampling_rate",
 );
 
 const DEFAULT_COLUMN_PINNING: ColumnPinningState = {
@@ -158,8 +149,7 @@ export const OnlineEvaluationPage: React.FC = () => {
   } = usePermissions();
 
   const resetDialogKeyRef = useRef(0);
-  const [openDialogForCreate, setOpenDialogForCreate] =
-    useState<boolean>(false);
+  const [openDialogForCreate, setOpenDialogForCreate] = useState<boolean>(false);
   const [createRuleType, setCreateRuleType] = useState<UI_EVALUATORS_RULE_TYPE>(
     UI_EVALUATORS_RULE_TYPE.llm_judge,
   );
@@ -171,21 +161,15 @@ export const OnlineEvaluationPage: React.FC = () => {
     updateType: "replaceIn",
   });
 
-  const [cloneRuleId, setCloneRuleId] = useQueryParam(
-    "cloneRule",
-    StringParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [cloneRuleId, setCloneRuleId] = useQueryParam("cloneRule", StringParam, {
+    updateType: "replaceIn",
+  });
 
   const [filters = [], setFilters] = useQueryParam("filters", JsonParam, {
     updateType: "replaceIn",
   });
 
-  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<
-    ColumnSort[]
-  >({
+  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<ColumnSort[]>({
     localStorageKey: COLUMNS_SORT_KEY,
     queryKey: "sorting",
     defaultValue: [],
@@ -196,9 +180,7 @@ export const OnlineEvaluationPage: React.FC = () => {
     updateType: "replaceIn",
   });
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: PAGINATION_SIZE_KEY,
     queryKey: "size",
     defaultValue: 10,
@@ -222,10 +204,7 @@ export const OnlineEvaluationPage: React.FC = () => {
     },
   );
 
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
   const noData = !search && filters.length === 0;
   const noDataText = noData ? `There are no rules yet` : "No search results";
 
@@ -239,33 +218,27 @@ export const OnlineEvaluationPage: React.FC = () => {
     (Boolean(editingRule) || Boolean(cloningRule) || openDialogForCreate);
 
   const dialogRule = editingRule || cloningRule;
-  const dialogRuleType = dialogRule
-    ? getRuleUIType(dialogRule)
-    : createRuleType;
+  const dialogRuleType = dialogRule ? getRuleUIType(dialogRule) : createRuleType;
 
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY_V2,
     {
-      defaultValue: migrateSelectedColumns(
-        SELECTED_COLUMNS_KEY,
-        DEFAULT_SELECTED_COLUMNS,
-        [COLUMN_NAME_ID],
-      ),
+      defaultValue: migrateSelectedColumns(SELECTED_COLUMNS_KEY, DEFAULT_SELECTED_COLUMNS, [
+        COLUMN_NAME_ID,
+      ]),
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    {
+      defaultValue: {},
+    },
+  );
 
   const selectedRows: EvaluatorsRule[] = useMemo(() => {
     return rows.filter((row) => rowSelection[row.id]);
@@ -294,17 +267,12 @@ export const OnlineEvaluationPage: React.FC = () => {
 
   const columns = useMemo(() => {
     return [
-      ...(canUpdateOnlineEvaluationRules
-        ? [generateSelectColumDef<EvaluatorsRule>()]
-        : []),
-      ...convertColumnDataToColumn<EvaluatorsRule, EvaluatorsRule>(
-        DEFAULT_COLUMNS,
-        {
-          columnsOrder,
-          selectedColumns,
-          sortableColumns: sortableBy,
-        },
-      ),
+      ...(canUpdateOnlineEvaluationRules ? [generateSelectColumDef<EvaluatorsRule>()] : []),
+      ...convertColumnDataToColumn<EvaluatorsRule, EvaluatorsRule>(DEFAULT_COLUMNS, {
+        columnsOrder,
+        selectedColumns,
+        sortableColumns: sortableBy,
+      }),
       {
         accessorKey: "rule_traces",
         header: "",
@@ -389,15 +357,18 @@ export const OnlineEvaluationPage: React.FC = () => {
   const isEmpty = !isTableLoading && noData && rows.length === 0 && page === 1;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">
-          Online evaluation
-        </h1>
-        {canUpdateOnlineEvaluationRules && (
-          <CreateRuleMenu onSelect={handleNewRuleClick} />
-        )}
-      </div>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Online evaluation
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Automatically score sampled production traces using LLM-as-a-Judge and Python rules.
+          </p>
+        </div>
+        {canUpdateOnlineEvaluationRules && <CreateRuleMenu onSelect={handleNewRuleClick} />}
+      </header>
       {isEmpty ? (
         <PageEmptyState
           lightImageUrl={emptyOnlineEvalLightUrl}
@@ -463,15 +434,11 @@ export const OnlineEvaluationPage: React.FC = () => {
               setRowSelection,
             }}
             getRowId={getRowId}
-            onRowClick={
-              canUpdateOnlineEvaluationRules ? handleRowClick : undefined
-            }
+            onRowClick={canUpdateOnlineEvaluationRules ? handleRowClick : undefined}
             columnPinning={DEFAULT_COLUMN_PINNING}
             noData={<DataTableNoData title={noDataText} />}
             showSkeleton={isTableLoading}
-            showLoadingOverlay={
-              !isTableLoading && isPlaceholderData && isFetching
-            }
+            showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
           />
           <div className="py-4">
             <DataTablePagination

@@ -1,11 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ColumnPinningState,
-  ColumnSort,
-  RowSelectionState,
-} from "@tanstack/react-table";
+import { ColumnPinningState, ColumnSort, RowSelectionState } from "@tanstack/react-table";
 import { ExternalLink, FileText, MessagesSquare } from "lucide-react";
 import { useTheme } from "@/contexts/theme-provider";
 import { THEME_MODE } from "@/constants/theme";
@@ -45,10 +41,7 @@ import { Prompt, PROMPT_TEMPLATE_STRUCTURE } from "@/types/prompts";
 import { PromptRowActionsCell } from "@/v2/pages/PromptsPage/PromptRowActionsCell";
 import CreatePromptSheet from "@/v2/pages/PromptsPage/CreatePromptSheet";
 import PromptsActionsPanel from "@/v2/pages/PromptsPage/PromptsActionsPanel";
-import {
-  generateActionsColumDef,
-  generateSelectColumDef,
-} from "@/shared/DataTable/utils";
+import { generateActionsColumDef, generateSelectColumDef } from "@/shared/DataTable/utils";
 import useQueryParamAndLocalStorageState from "@/hooks/useQueryParamAndLocalStorageState";
 import { usePermissions } from "@/contexts/PermissionsContext";
 
@@ -82,8 +75,7 @@ export const DEFAULT_COLUMNS: ColumnData<Prompt>[] = [
     cell: PromptTypeCell as never,
     size: 80,
     accessorFn: (row) => {
-      const structure =
-        row.template_structure || PROMPT_TEMPLATE_STRUCTURE.TEXT;
+      const structure = row.template_structure || PROMPT_TEMPLATE_STRUCTURE.TEXT;
       return structure === PROMPT_TEMPLATE_STRUCTURE.CHAT
         ? PROMPT_TEMPLATE_STRUCTURE.CHAT
         : PROMPT_TEMPLATE_STRUCTURE.TEXT;
@@ -236,9 +228,7 @@ const PromptsPage: React.FunctionComponent = () => {
     permissions: { canCreatePrompts, canDeletePrompts },
   } = usePermissions();
 
-  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<
-    ColumnSort[]
-  >({
+  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<ColumnSort[]>({
     localStorageKey: COLUMNS_SORT_KEY,
     queryKey: `sorting`,
     defaultValue: [],
@@ -254,31 +244,25 @@ const PromptsPage: React.FunctionComponent = () => {
 
   const { themeMode } = useTheme();
   const emptyImageUrl =
-    themeMode === THEME_MODE.DARK
-      ? emptyPromptLibraryDarkUrl
-      : emptyPromptLibraryLightUrl;
+    themeMode === THEME_MODE.DARK ? emptyPromptLibraryDarkUrl : emptyPromptLibraryLightUrl;
 
-  const { data, isPending, isPlaceholderData, isFetching } =
-    useProjectPromptsList(
-      {
-        projectId: activeProjectId!,
-        filters,
-        sorting: sortedColumns,
-        search: search!,
-        page,
-        size,
-      },
-      {
-        placeholderData: keepPreviousData,
-        refetchInterval: 30000,
-      },
-    );
+  const { data, isPending, isPlaceholderData, isFetching } = useProjectPromptsList(
+    {
+      projectId: activeProjectId!,
+      filters,
+      sorting: sortedColumns,
+      search: search!,
+      page,
+      size,
+    },
+    {
+      placeholderData: keepPreviousData,
+      refetchInterval: 30000,
+    },
+  );
 
   const prompts = useMemo(() => data?.content ?? [], [data?.content]);
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? ["tags"],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? ["tags"], [data?.sortable_by]);
   const total = data?.total ?? 0;
   const noData = !search && filters.length === 0;
   const noDataText = noData ? "There are no prompts yet" : "No search results";
@@ -286,26 +270,22 @@ const PromptsPage: React.FunctionComponent = () => {
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY_V2,
     {
-      defaultValue: migrateSelectedColumns(
-        SELECTED_COLUMNS_KEY,
-        DEFAULT_SELECTED_COLUMNS,
-        [COLUMN_NAME_ID],
-      ),
+      defaultValue: migrateSelectedColumns(SELECTED_COLUMNS_KEY, DEFAULT_SELECTED_COLUMNS, [
+        COLUMN_NAME_ID,
+      ]),
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    {
+      defaultValue: {},
+    },
+  );
 
   const selectedRows: Prompt[] = useMemo(() => {
     return prompts.filter((row) => rowSelection[row.id]);
@@ -364,16 +344,20 @@ const PromptsPage: React.FunctionComponent = () => {
     [],
   );
 
-  const isTableLoading =
-    isPending || (isPlaceholderData && prompts.length === 0);
+  const isTableLoading = isPending || (isPlaceholderData && prompts.length === 0);
   const isEmpty = !isTableLoading && noData && prompts.length === 0;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">
-          Prompt library
-        </h1>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Prompt library
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Version, diff, and deploy reusable prompt templates across environments.
+          </p>
+        </div>
         {canCreatePrompts && !isEmpty && (
           <CreateMenuButton
             label="Prompt"
@@ -381,16 +365,15 @@ const PromptsPage: React.FunctionComponent = () => {
             onSelect={handleNewPromptClick}
           />
         )}
-      </div>
+      </header>
       {isEmpty ? (
         <div className="flex flex-1 items-center justify-center gap-12 px-8 py-10">
           <div className="flex w-full max-w-md flex-col gap-6">
             <div className="flex flex-col gap-2">
               <h2 className="comet-title-s text-foreground">No prompts yet</h2>
               <p className="comet-body-s text-muted-slate">
-                Manage your prompts outside your codebase. Version them, update
-                them without redeploying, and keep a full history of every
-                change.
+                Manage your prompts outside your codebase. Version them, update them without
+                redeploying, and keep a full history of every change.
               </p>
             </div>
 
@@ -398,9 +381,7 @@ const PromptsPage: React.FunctionComponent = () => {
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    handleNewPromptClick(PROMPT_TEMPLATE_STRUCTURE.TEXT)
-                  }
+                  onClick={() => handleNewPromptClick(PROMPT_TEMPLATE_STRUCTURE.TEXT)}
                   className="group flex w-full flex-col gap-1 rounded-md border border-border bg-background px-4 py-3 text-left transition-colors hover:border-primary"
                 >
                   <span className="flex items-center gap-2">
@@ -416,9 +397,7 @@ const PromptsPage: React.FunctionComponent = () => {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    handleNewPromptClick(PROMPT_TEMPLATE_STRUCTURE.CHAT)
-                  }
+                  onClick={() => handleNewPromptClick(PROMPT_TEMPLATE_STRUCTURE.CHAT)}
                   className="group flex w-full flex-col gap-1 rounded-md border border-border bg-background px-4 py-3 text-left transition-colors hover:border-primary"
                 >
                   <span className="flex items-center gap-2">
@@ -512,9 +491,7 @@ const PromptsPage: React.FunctionComponent = () => {
               </DataTableNoData>
             }
             showSkeleton={isTableLoading}
-            showLoadingOverlay={
-              !isTableLoading && isPlaceholderData && isFetching
-            }
+            showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
           />
           <div className="py-4">
             <DataTablePagination
@@ -533,9 +510,7 @@ const PromptsPage: React.FunctionComponent = () => {
         setOpen={(v) => {
           if (!v) setOpenCreate(null);
         }}
-        templateStructure={
-          openCreate?.structure ?? PROMPT_TEMPLATE_STRUCTURE.TEXT
-        }
+        templateStructure={openCreate?.structure ?? PROMPT_TEMPLATE_STRUCTURE.TEXT}
       />
     </div>
   );

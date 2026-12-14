@@ -37,12 +37,16 @@ const MetricLineChart: React.FunctionComponent<MetricLineChartProps> = ({
   interval,
   renderValue = renderTooltipValue,
   customYTickFormatter,
+  customXTickFormatter,
   chartId,
   isPending,
   data,
   labelActions,
   isAggregateTotal = false,
   showLegend = true,
+  xTickInterval,
+  hideXAxis = false,
+  hideYAxis = false,
 }) => {
   const renderChartTooltipHeader = useCallback(
     ({ payload }: ChartTooltipRenderHeaderArguments) => {
@@ -87,12 +91,20 @@ const MetricLineChart: React.FunctionComponent<MetricLineChartProps> = ({
       config={config}
       data={data}
       xAxisKey="time"
-      xTickFormatter={xTickFormatter}
+      xTickFormatter={customXTickFormatter ?? xTickFormatter}
       customYTickFormatter={customYTickFormatter}
       renderTooltipValue={renderValue}
       renderTooltipHeader={renderChartTooltipHeader}
       showLegend={showLegend}
       showArea
+      showYAxis={!hideYAxis}
+      xAxisProps={
+        hideXAxis
+          ? { hide: true }
+          : xTickInterval !== undefined
+            ? { interval: xTickInterval }
+            : undefined
+      }
       connectNulls
       labelActions={labelActions}
     />

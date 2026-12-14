@@ -1,12 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import isNumber from "lodash/isNumber";
 import get from "lodash/get";
 import { Plus } from "lucide-react";
@@ -44,10 +39,7 @@ import {
 import { convertColumnDataToColumn, migrateSelectedColumns } from "@/lib/table";
 import useLocalStorageState from "use-local-storage-state";
 import { ColumnPinningState, ColumnSort } from "@tanstack/react-table";
-import {
-  generateActionsColumDef,
-  generateSelectColumDef,
-} from "@/shared/DataTable/utils";
+import { generateActionsColumDef, generateSelectColumDef } from "@/shared/DataTable/utils";
 import FeedbackScoreListCell from "@/shared/DataTableCells/FeedbackScoreListCell";
 import { useIsFeatureEnabled } from "@/contexts/feature-toggles-provider";
 import { FeatureToggleKeys } from "@/types/feature-toggles";
@@ -118,9 +110,7 @@ const WINDOW_SUFFIX = ` (${PROJECT_STATS_WINDOW_DAYS}d)`;
 const ProjectsPage: React.FunctionComponent = () => {
   const navigate = useNavigate();
   const workspaceName = useAppStore((state) => state.activeWorkspaceName);
-  const isGuardrailsEnabled = useIsFeatureEnabled(
-    FeatureToggleKeys.GUARDRAILS_ENABLED,
-  );
+  const isGuardrailsEnabled = useIsFeatureEnabled(FeatureToggleKeys.GUARDRAILS_ENABLED);
 
   const {
     permissions: { canDeleteProjects, canCreateProjects },
@@ -254,8 +244,7 @@ const ProjectsPage: React.FunctionComponent = () => {
               type: COLUMN_TYPE.category,
               iconType: "guardrails" as HeaderIconType,
               accessorFn: (row: ProjectWithStatistic) =>
-                row.guardrails_failed_count &&
-                isNumber(row.guardrails_failed_count)
+                row.guardrails_failed_count && isNumber(row.guardrails_failed_count)
                   ? `${row.guardrails_failed_count} failed`
                   : "-",
             },
@@ -299,9 +288,7 @@ const ProjectsPage: React.FunctionComponent = () => {
     updateType: "replaceIn",
   });
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: PAGINATION_SIZE_KEY,
     queryKey: "size",
     defaultValue: 10,
@@ -309,44 +296,36 @@ const ProjectsPage: React.FunctionComponent = () => {
     syncQueryWithLocalStorageOnInit: true,
   });
 
-  const [rowSelection = {}, setRowSelection] = useQueryParam(
-    "selection",
-    JsonParam,
+  const [rowSelection = {}, setRowSelection] = useQueryParam("selection", JsonParam, {
+    updateType: "replaceIn",
+  });
+
+  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(COLUMNS_SORT_KEY, {
+    defaultValue: DEFAULT_SORTING_COLUMNS,
+  });
+
+  const { data, isPending, isPlaceholderData, isFetching } = useProjectWithStatisticsList(
     {
-      updateType: "replaceIn",
+      workspaceName,
+      search: search!,
+      sorting: sortedColumns.map((column) => {
+        if (column.id === "last_updated_at") {
+          return {
+            ...column,
+            id: "last_updated_trace_at",
+          };
+        }
+        return column;
+      }),
+      page: page!,
+      size: size!,
+      logsSource: LOGS_SOURCE.sdk,
+      windowDays: PROJECT_STATS_WINDOW_DAYS,
+    },
+    {
+      placeholderData: keepPreviousData,
     },
   );
-
-  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(
-    COLUMNS_SORT_KEY,
-    {
-      defaultValue: DEFAULT_SORTING_COLUMNS,
-    },
-  );
-
-  const { data, isPending, isPlaceholderData, isFetching } =
-    useProjectWithStatisticsList(
-      {
-        workspaceName,
-        search: search!,
-        sorting: sortedColumns.map((column) => {
-          if (column.id === "last_updated_at") {
-            return {
-              ...column,
-              id: "last_updated_trace_at",
-            };
-          }
-          return column;
-        }),
-        page: page!,
-        size: size!,
-        logsSource: LOGS_SOURCE.sdk,
-        windowDays: PROJECT_STATS_WINDOW_DAYS,
-      },
-      {
-        placeholderData: keepPreviousData,
-      },
-    );
 
   const projects = useMemo(() => data?.content ?? [], [data?.content]);
   const total = data?.total ?? 0;
@@ -356,26 +335,22 @@ const ProjectsPage: React.FunctionComponent = () => {
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY_V2,
     {
-      defaultValue: migrateSelectedColumns(
-        SELECTED_COLUMNS_KEY,
-        DEFAULT_SELECTED_COLUMNS,
-        [COLUMN_NAME_ID],
-      ),
+      defaultValue: migrateSelectedColumns(SELECTED_COLUMNS_KEY, DEFAULT_SELECTED_COLUMNS, [
+        COLUMN_NAME_ID,
+      ]),
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    {
+      defaultValue: {},
+    },
+  );
 
   const selectedRows: ProjectWithStatistic[] = useMemo(() => {
     return projects.filter((row) => rowSelection[row.id]);
@@ -383,16 +358,11 @@ const ProjectsPage: React.FunctionComponent = () => {
 
   const columns = useMemo(() => {
     return [
-      ...(canDeleteProjects
-        ? [generateSelectColumDef<ProjectWithStatistic>()]
-        : []),
-      ...convertColumnDataToColumn<ProjectWithStatistic, ProjectWithStatistic>(
-        columnsDef,
-        {
-          columnsOrder,
-          selectedColumns,
-        },
-      ),
+      ...(canDeleteProjects ? [generateSelectColumDef<ProjectWithStatistic>()] : []),
+      ...convertColumnDataToColumn<ProjectWithStatistic, ProjectWithStatistic>(columnsDef, {
+        columnsOrder,
+        selectedColumns,
+      }),
       ...(canDeleteProjects || canCreateProjects
         ? [
             generateActionsColumDef({
@@ -401,13 +371,7 @@ const ProjectsPage: React.FunctionComponent = () => {
           ]
         : []),
     ];
-  }, [
-    selectedColumns,
-    columnsOrder,
-    columnsDef,
-    canDeleteProjects,
-    canCreateProjects,
-  ]);
+  }, [selectedColumns, columnsOrder, columnsDef, canDeleteProjects, canCreateProjects]);
 
   const resizeConfig = useMemo(
     () => ({
@@ -439,17 +403,25 @@ const ProjectsPage: React.FunctionComponent = () => {
   const isTableLoading = isPending;
 
   return (
-    <div className="pt-4">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">Projects</h1>
+    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Projects
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Inspect active AI projects, latency, token spend, and 30-day health across your
+            workspace.
+          </p>
+        </div>
         {canCreateProjects && (
           <Button variant="default" size="xs" onClick={handleNewProjectClick}>
             <Plus className="mr-1 size-4" />
             Create project
           </Button>
         )}
-      </div>
-      <div className="mb-4 flex items-center justify-between gap-8">
+      </header>
+      <div className="flex items-center justify-between gap-8">
         <SearchInput
           searchText={search!}
           setSearchText={setSearch}

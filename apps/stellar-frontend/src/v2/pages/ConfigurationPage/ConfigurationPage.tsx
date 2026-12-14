@@ -34,10 +34,16 @@ const ConfigurationPage = () => {
     tab === CONFIGURATION_TABS.COST_CENTER && !isModelPricesEnabled ? DEFAULT_TAB : tab;
 
   return (
-    <div className="pt-5">
-      <h1 className="comet-body-accented">Configuration</h1>
+    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-col gap-1 border-b border-border/70 pb-4">
+        <h1 className="text-xl font-semibold tracking-[-0.02em] text-foreground">Configuration</h1>
+        <p className="text-xs text-muted-foreground">
+          Manage AI providers, model pricing, feedback definitions, environments, and API
+          credentials.
+        </p>
+      </header>
 
-      <div className="mt-6">
+      <div className="mt-1">
         <Tabs value={visibleTab ?? DEFAULT_TAB} onValueChange={setTab}>
           <TabsList variant="underline">
             <TabsTrigger variant="underline" value={CONFIGURATION_TABS.FEEDBACK_DEFINITIONS}>

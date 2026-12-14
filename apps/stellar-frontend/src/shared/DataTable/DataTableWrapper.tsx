@@ -5,10 +5,7 @@ export type DataTableWrapperProps = {
   scrollRef?: React.Ref<HTMLDivElement>;
 };
 
-const DataTableWrapper: React.FC<DataTableWrapperProps> = ({
-  children,
-  scrollRef,
-}) => {
+const DataTableWrapper: React.FC<DataTableWrapperProps> = ({ children, scrollRef }) => {
   const rafId = useRef(0);
   const wasScrolled = useRef(false);
 
@@ -27,7 +24,7 @@ const DataTableWrapper: React.FC<DataTableWrapperProps> = ({
   return (
     <div
       ref={scrollRef}
-      className="overflow-x-auto overflow-y-hidden rounded-md border"
+      className="overflow-x-auto overflow-y-hidden rounded-xl border border-border/85 bg-surface-1 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_4px_14px_-6px_rgba(15,23,42,0.04)]"
       data-table-scroll-container
       onScroll={handleScroll}
     >

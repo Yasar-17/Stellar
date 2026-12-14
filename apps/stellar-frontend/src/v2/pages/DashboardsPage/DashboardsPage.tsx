@@ -1,12 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  JsonParam,
-  NumberParam,
-  StringParam,
-  useQueryParam,
-} from "use-query-params";
+import { JsonParam, NumberParam, StringParam, useQueryParam } from "use-query-params";
 import { ColumnPinningState, ColumnSort } from "@tanstack/react-table";
 import useLocalStorageState from "use-local-storage-state";
 import { Plus } from "lucide-react";
@@ -34,12 +29,7 @@ import SearchInput from "@/shared/SearchInput/SearchInput";
 import TimeCell from "@/shared/DataTableCells/TimeCell";
 import ColumnsButton from "@/shared/ColumnsButton/ColumnsButton";
 import FiltersButton from "@/shared/FiltersButton/FiltersButton";
-import {
-  COLUMN_NAME_ID,
-  COLUMN_SELECT_ID,
-  COLUMN_TYPE,
-  ColumnData,
-} from "@/types/shared";
+import { COLUMN_NAME_ID, COLUMN_SELECT_ID, COLUMN_TYPE, ColumnData } from "@/types/shared";
 import { convertColumnDataToColumn, migrateSelectedColumns } from "@/lib/table";
 import {
   generateActionsColumDef,
@@ -150,8 +140,7 @@ const DashboardsPage: React.FunctionComponent = () => {
         label: "Type",
         type: COLUMN_TYPE.category,
         cell: TagCell as never,
-        accessorFn: (row: Dashboard) =>
-          DASHBOARD_TYPE_LABELS[row.type] ?? row.type,
+        accessorFn: (row: Dashboard) => DASHBOARD_TYPE_LABELS[row.type] ?? row.type,
         customMeta: {
           variantMap: DASHBOARD_TYPE_TAG_VARIANT,
         },
@@ -183,11 +172,7 @@ const DashboardsPage: React.FunctionComponent = () => {
   }, []);
 
   const {
-    permissions: {
-      canCreateDashboards,
-      canEditDashboards,
-      canDeleteDashboards,
-    },
+    permissions: { canCreateDashboards, canEditDashboards, canDeleteDashboards },
   } = usePermissions();
 
   const resetDialogKeyRef = useRef(0);
@@ -195,20 +180,14 @@ const DashboardsPage: React.FunctionComponent = () => {
   const [search = "", setSearch] = useQueryParam("search", StringParam, {
     updateType: "replaceIn",
   });
-  const [filters = [], setFilters] = useQueryParam<Filter[]>(
-    "filters",
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [filters = [], setFilters] = useQueryParam<Filter[]>("filters", JsonParam, {
+    updateType: "replaceIn",
+  });
   const [page = 1, setPage] = useQueryParam("page", NumberParam, {
     updateType: "replaceIn",
   });
 
-  const [size, setSize] = useQueryParamAndLocalStorageState<
-    number | null | undefined
-  >({
+  const [size, setSize] = useQueryParamAndLocalStorageState<number | null | undefined>({
     localStorageKey: PAGINATION_SIZE_KEY,
     queryKey: "size",
     defaultValue: 10,
@@ -216,17 +195,11 @@ const DashboardsPage: React.FunctionComponent = () => {
     syncQueryWithLocalStorageOnInit: true,
   });
 
-  const [rowSelection = {}, setRowSelection] = useQueryParam(
-    "selection",
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [rowSelection = {}, setRowSelection] = useQueryParam("selection", JsonParam, {
+    updateType: "replaceIn",
+  });
 
-  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<
-    ColumnSort[]
-  >({
+  const [sortedColumns, setSortedColumns] = useQueryParamAndLocalStorageState<ColumnSort[]>({
     localStorageKey: COLUMNS_SORT_KEY,
     queryKey: "sorting",
     defaultValue: [],
@@ -248,10 +221,7 @@ const DashboardsPage: React.FunctionComponent = () => {
   );
 
   const dashboards = useMemo(() => data?.content ?? [], [data?.content]);
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
   const total = data?.total ?? 0;
   const noData = !search && (!filters || filters.length === 0);
 
@@ -262,29 +232,24 @@ const DashboardsPage: React.FunctionComponent = () => {
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY_V2,
     {
-      defaultValue: migrateSelectedColumns(
-        SELECTED_COLUMNS_KEY_V2,
-        DEFAULT_SELECTED_COLUMNS,
-        [COLUMN_NAME_ID],
-      ),
+      defaultValue: migrateSelectedColumns(SELECTED_COLUMNS_KEY_V2, DEFAULT_SELECTED_COLUMNS, [
+        COLUMN_NAME_ID,
+      ]),
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
 
-  const hasActions =
-    canEditDashboards || canCreateDashboards || canDeleteDashboards;
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    {
+      defaultValue: {},
+    },
+  );
+
+  const hasActions = canEditDashboards || canCreateDashboards || canDeleteDashboards;
 
   const columns = useMemo(() => {
     return [
@@ -302,14 +267,7 @@ const DashboardsPage: React.FunctionComponent = () => {
           ]
         : []),
     ];
-  }, [
-    selectedColumns,
-    columnsOrder,
-    columnsDef,
-    sortableBy,
-    canDeleteDashboards,
-    hasActions,
-  ]);
+  }, [selectedColumns, columnsOrder, columnsDef, sortableBy, canDeleteDashboards, hasActions]);
 
   const sortConfig = useMemo(
     () => ({
@@ -347,21 +305,28 @@ const DashboardsPage: React.FunctionComponent = () => {
     resetDialogKeyRef.current = resetDialogKeyRef.current + 1;
   }, []);
 
-  const isTableLoading =
-    isPending || (isPlaceholderData && dashboards.length === 0);
+  const isTableLoading = isPending || (isPlaceholderData && dashboards.length === 0);
   const isEmpty = !isTableLoading && noData && dashboards.length === 0;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-4 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented truncate break-words">Dashboards</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Dashboards
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Cross-project telemetry, FinOps spend curves, and evaluation comparisons in one studio
+            view.
+          </p>
+        </div>
         {canCreateDashboards && (
           <Button variant="default" size="xs" onClick={handleNewDashboardClick}>
             <Plus className="mr-1 size-4" />
             Create dashboard
           </Button>
         )}
-      </div>
+      </header>
       {isEmpty ? (
         <PageEmptyState
           lightImageUrl={emptyTestSuitesLightUrl}
@@ -370,12 +335,8 @@ const DashboardsPage: React.FunctionComponent = () => {
           description={
             "Build a cross-project dashboard to get a real-time view of your agents, metrics,\nand costs. Or explore a project to see detailed insights."
           }
-          primaryActionLabel={
-            canCreateDashboards ? "Create your first dashboard" : undefined
-          }
-          onPrimaryAction={
-            canCreateDashboards ? handleNewDashboardClick : undefined
-          }
+          primaryActionLabel={canCreateDashboards ? "Create your first dashboard" : undefined}
+          onPrimaryAction={canCreateDashboards ? handleNewDashboardClick : undefined}
           docsUrl={buildDocsUrl("/tracing/dashboards/dashboards")}
         />
       ) : (
@@ -426,9 +387,7 @@ const DashboardsPage: React.FunctionComponent = () => {
             columnPinning={DEFAULT_COLUMN_PINNING}
             noData={<DataTableNoMatchingData />}
             showSkeleton={isTableLoading}
-            showLoadingOverlay={
-              !isTableLoading && isPlaceholderData && isFetching
-            }
+            showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
           />
           <div className="py-4">
             <DataTablePagination

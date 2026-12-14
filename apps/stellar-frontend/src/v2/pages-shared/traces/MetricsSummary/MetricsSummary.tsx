@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/date";
 import { formatCost } from "@/lib/money";
 import { useObserveResizeNode } from "@/hooks/useObserveResizeNode";
-import MetricCard, { DeltaUnit } from "./MetricCard";
+import MetricCard, { DeltaUnit, MetricCardTone } from "./MetricCard";
 import useProjectKpiCards, {
   KpiEntityType,
   KpiMetric,
@@ -27,6 +27,7 @@ import { TOTAL_COST_LABEL, getChartConfig } from "./helpers";
 type MetricCardDef = {
   type: KpiMetricType;
   icon: LucideIcon;
+  tone: MetricCardTone;
   label: string;
   formatter: (value: number) => string;
   trend: PercentageTrendType;
@@ -37,6 +38,7 @@ const METRIC_CARDS: MetricCardDef[] = [
   {
     type: "count",
     icon: Braces,
+    tone: "indigo",
     label: "",
     formatter: (v) => v.toLocaleString(),
     trend: "direct",
@@ -44,15 +46,16 @@ const METRIC_CARDS: MetricCardDef[] = [
   {
     type: "errors",
     icon: AlertTriangle,
+    tone: "rose",
     label: "Error rate",
-    formatter: (v: number) =>
-      `${parseFloat(v < 1 ? v.toFixed(2) : v.toFixed(1))}%`,
+    formatter: (v: number) => `${parseFloat(v < 1 ? v.toFixed(2) : v.toFixed(1))}%`,
     trend: "inverted",
     deltaUnit: "pp",
   },
   {
     type: "avg_duration",
     icon: Clock,
+    tone: "sky",
     label: "Avg duration",
     formatter: formatDuration,
     trend: "inverted",
@@ -60,6 +63,7 @@ const METRIC_CARDS: MetricCardDef[] = [
   {
     type: "total_cost",
     icon: Coins,
+    tone: "emerald",
     label: TOTAL_COST_LABEL,
     formatter: (v) => formatCost(v, { noValue: "$0" }),
     trend: "inverted",
@@ -88,9 +92,7 @@ const ChartEmptyState: React.FC = () => (
   <div className="relative">
     <ChartPlaceholderBars />
     <div className="absolute inset-0 flex items-center justify-center">
-      <span className="comet-body-s text-muted-slate">
-        No data from this period
-      </span>
+      <span className="comet-body-s text-muted-slate">No data from this period</span>
     </div>
   </div>
 );
@@ -178,9 +180,7 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
 
   const allZero = useMemo(() => {
     if (!data?.stats?.length) return true;
-    return data.stats.every(
-      (s) => (s.current_value ?? 0) === 0 && (s.previous_value ?? 0) === 0,
-    );
+    return data.stats.every((s) => (s.current_value ?? 0) === 0 && (s.previous_value ?? 0) === 0);
   }, [data?.stats]);
 
   const chartConfig = useMemo(
@@ -202,17 +202,13 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
     [entityType],
   );
 
-  const handleSelectMetric = useCallback(
-    (type: KpiMetricType) => setSelectedMetric(type),
-    [],
-  );
+  const handleSelectMetric = useCallback((type: KpiMetricType) => setSelectedMetric(type), []);
 
   const [containerWidth, setContainerWidth] = useState(0);
   const handleResize = useCallback((node: HTMLDivElement) => {
     setContainerWidth(node.getBoundingClientRect().width);
   }, []);
-  const { ref: containerRef } =
-    useObserveResizeNode<HTMLDivElement>(handleResize);
+  const { ref: containerRef } = useObserveResizeNode<HTMLDivElement>(handleResize);
 
   const cardMode = useMemo<CardMode>(() => {
     if (containerWidth === 0) return "full";
@@ -229,9 +225,7 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
       case "no-label":
         return {
           customXTickFormatter: (val: string) =>
-            isHourly
-              ? dayjs(val).utc().format("HH")
-              : dayjs(val).utc().format("D"),
+            isHourly ? dayjs(val).utc().format("HH") : dayjs(val).utc().format("D"),
         };
       case "icon-only":
         return { hideXAxis: true, hideYAxis: true };
@@ -241,7 +235,7 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
   const showData = !isPending && !allZero;
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="studio-floating-card overflow-hidden">
       <div
         className="grid"
         style={{
@@ -259,6 +253,7 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
             <MetricCard
               key={card.type}
               icon={card.icon}
+              tone={card.tone}
               label={label}
               value={showData ? card.formatter(currentValue) : "N/A"}
               currentRaw={getDeltaValue(showData, metric?.current_value)}
@@ -266,10 +261,7 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
               trend={card.trend}
               selected={showData && selectedMetric === card.type}
               onClick={() => handleSelectMetric(card.type)}
-              className={cn(
-                isFirst && "rounded-tl-md",
-                isLast && "rounded-tr-md",
-              )}
+              className={cn(isFirst && "rounded-tl-xl", isLast && "rounded-tr-xl")}
               hideDelta={cardMode !== "full"}
               deltaUnit={card.deltaUnit}
               hideLabel={cardMode === "no-label" || cardMode === "icon-only"}
@@ -280,8 +272,8 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
         })}
       </div>
       <div
-        className="rounded-b-md border border-t-0 bg-background p-4"
-        style={{ "--chart-height": "80px" } as React.CSSProperties}
+        className="bg-surface-1 px-4 pb-3 pt-4"
+        style={{ "--chart-height": "132px" } as React.CSSProperties}
       >
         {showData ? (
           <MetricContainerChart

@@ -1,9 +1,6 @@
 import { ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-import {
-  KpiEntityType,
-  KpiMetricType,
-} from "@/api/projects/useProjectKpiCards";
+import { KpiEntityType, KpiMetricType } from "@/api/projects/useProjectKpiCards";
 import { METRIC_NAME_TYPE } from "@/api/projects/useProjectMetric";
 import { CHART_TYPE } from "@/constants/chart";
 import {
@@ -26,10 +23,10 @@ type ChartMetricConfig = {
   labelsMap?: Record<string, string>;
 };
 
-const CHART_VIOLET = "var(--chart-violet)";
-const CHART_RED = "var(--chart-red)";
-const CHART_BLUE = "var(--chart-blue)";
-const CHART_TEAL = "var(--chart-teal)";
+const CHART_INDIGO = "#6366f1";
+const CHART_ROSE = "#f43f5e";
+const CHART_SKY = "#0ea5e9";
+const CHART_EMERALD = "#10b981";
 
 const COUNT_METRIC_MAP: Record<KpiEntityType, METRIC_NAME_TYPE> = {
   traces: METRIC_NAME_TYPE.TRACE_COUNT,
@@ -37,11 +34,10 @@ const COUNT_METRIC_MAP: Record<KpiEntityType, METRIC_NAME_TYPE> = {
   threads: METRIC_NAME_TYPE.THREAD_COUNT,
 };
 
-const ERROR_RATE_METRIC_MAP: Partial<Record<KpiEntityType, METRIC_NAME_TYPE>> =
-  {
-    traces: METRIC_NAME_TYPE.TRACE_ERROR_RATE,
-    spans: METRIC_NAME_TYPE.SPAN_ERROR_RATE,
-  };
+const ERROR_RATE_METRIC_MAP: Partial<Record<KpiEntityType, METRIC_NAME_TYPE>> = {
+  traces: METRIC_NAME_TYPE.TRACE_ERROR_RATE,
+  spans: METRIC_NAME_TYPE.SPAN_ERROR_RATE,
+};
 
 const ERROR_RATE_LINE_NAME_MAP: Partial<Record<KpiEntityType, string>> = {
   traces: "trace_error_rate",
@@ -80,31 +76,31 @@ export const getChartConfig = (
     case "count":
       return {
         metricName: COUNT_METRIC_MAP[entityType],
-        chartType: CHART_TYPE.bar,
-        colorMap: { [entityType]: CHART_VIOLET },
+        chartType: CHART_TYPE.line,
+        colorMap: { [entityType]: CHART_INDIGO },
       };
     case "errors":
       return {
         metricName: ERROR_RATE_METRIC_MAP[entityType]!,
-        chartType: CHART_TYPE.bar,
-        colorMap: { [ERROR_RATE_LINE_NAME_MAP[entityType]!]: CHART_RED },
+        chartType: CHART_TYPE.line,
+        colorMap: { [ERROR_RATE_LINE_NAME_MAP[entityType]!]: CHART_ROSE },
       };
     case "avg_duration":
       return {
         metricName: AVG_DURATION_METRIC_MAP[entityType],
-        chartType: CHART_TYPE.bar,
+        chartType: CHART_TYPE.line,
         customYTickFormatter: durationYTickFormatter,
         renderValue: renderDurationTooltipValue,
-        colorMap: { [AVG_DURATION_LINE_NAME_MAP[entityType]]: CHART_TEAL },
+        colorMap: { [AVG_DURATION_LINE_NAME_MAP[entityType]]: CHART_SKY },
       };
     case "total_cost": {
       const { metricName, lineName } = COST_METRIC_CONFIG[entityType];
       return {
         metricName,
-        chartType: CHART_TYPE.bar,
+        chartType: CHART_TYPE.line,
         customYTickFormatter: costYTickFormatter,
         renderValue: renderCostTooltipValue,
-        colorMap: { [lineName]: CHART_BLUE },
+        colorMap: { [lineName]: CHART_EMERALD },
         labelsMap: { [lineName]: TOTAL_COST_LABEL },
       };
     }

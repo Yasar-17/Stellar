@@ -34,15 +34,8 @@ import {
 import { convertColumnDataToColumn, migrateSelectedColumns } from "@/lib/table";
 import TimeCell from "@/shared/DataTableCells/TimeCell";
 import ColumnsButton from "@/shared/ColumnsButton/ColumnsButton";
-import {
-  ColumnPinningState,
-  ColumnSort,
-  RowSelectionState,
-} from "@tanstack/react-table";
-import {
-  generateActionsColumDef,
-  generateSelectColumDef,
-} from "@/shared/DataTable/utils";
+import { ColumnPinningState, ColumnSort, RowSelectionState } from "@tanstack/react-table";
+import { generateActionsColumDef, generateSelectColumDef } from "@/shared/DataTable/utils";
 import { Separator } from "@/ui/separator";
 import AlertsActionsPanel from "@/v2/pages/AlertsPage/AlertsActionsPanel";
 import { EXPLAINER_ID, EXPLAINERS_MAP } from "@/v2/constants/explainers";
@@ -188,13 +181,9 @@ const AlertsPage: React.FunctionComponent = () => {
     updateType: "replaceIn",
   });
 
-  const [filters = [], setFilters] = useQueryParam(
-    "alerts_filters",
-    JsonParam,
-    {
-      updateType: "replaceIn",
-    },
-  );
+  const [filters = [], setFilters] = useQueryParam("alerts_filters", JsonParam, {
+    updateType: "replaceIn",
+  });
 
   const {
     permissions: { canUpdateAlerts },
@@ -205,12 +194,9 @@ const AlertsPage: React.FunctionComponent = () => {
     defaultValue: 10,
   });
 
-  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(
-    COLUMNS_SORT_KEY,
-    {
-      defaultValue: [],
-    },
-  );
+  const [sortedColumns, setSortedColumns] = useLocalStorageState<ColumnSort[]>(COLUMNS_SORT_KEY, {
+    defaultValue: [],
+  });
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
@@ -231,27 +217,23 @@ const AlertsPage: React.FunctionComponent = () => {
     [],
   );
 
-  const { data, isPending, isPlaceholderData, isFetching } =
-    useProjectAlertsList(
-      {
-        projectId: activeProjectId!,
-        search: search!,
-        filters,
-        sorting: sortedColumns,
-        page,
-        size,
-      },
-      {
-        placeholderData: keepPreviousData,
-        refetchInterval: 30000,
-      },
-    );
+  const { data, isPending, isPlaceholderData, isFetching } = useProjectAlertsList(
+    {
+      projectId: activeProjectId!,
+      search: search!,
+      filters,
+      sorting: sortedColumns,
+      page,
+      size,
+    },
+    {
+      placeholderData: keepPreviousData,
+      refetchInterval: 30000,
+    },
+  );
 
   const alerts = useMemo(() => data?.content ?? [], [data?.content]);
-  const sortableBy: string[] = useMemo(
-    () => data?.sortable_by ?? [],
-    [data?.sortable_by],
-  );
+  const sortableBy: string[] = useMemo(() => data?.sortable_by ?? [], [data?.sortable_by]);
   const total = data?.total ?? 0;
   const noData = !search && filters.length === 0;
   const noDataText = noData ? "There are no alerts yet" : "No search results";
@@ -259,26 +241,22 @@ const AlertsPage: React.FunctionComponent = () => {
   const [selectedColumns, setSelectedColumns] = useLocalStorageState<string[]>(
     SELECTED_COLUMNS_KEY_V2,
     {
-      defaultValue: migrateSelectedColumns(
-        SELECTED_COLUMNS_KEY,
-        DEFAULT_SELECTED_COLUMNS,
-        [COLUMN_NAME_ID],
-      ),
+      defaultValue: migrateSelectedColumns(SELECTED_COLUMNS_KEY, DEFAULT_SELECTED_COLUMNS, [
+        COLUMN_NAME_ID,
+      ]),
     },
   );
 
-  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(
-    COLUMNS_ORDER_KEY,
-    {
-      defaultValue: DEFAULT_COLUMNS_ORDER,
-    },
-  );
-
-  const [columnsWidth, setColumnsWidth] = useLocalStorageState<
-    Record<string, number>
-  >(COLUMNS_WIDTH_KEY, {
-    defaultValue: {},
+  const [columnsOrder, setColumnsOrder] = useLocalStorageState<string[]>(COLUMNS_ORDER_KEY, {
+    defaultValue: DEFAULT_COLUMNS_ORDER,
   });
+
+  const [columnsWidth, setColumnsWidth] = useLocalStorageState<Record<string, number>>(
+    COLUMNS_WIDTH_KEY,
+    {
+      defaultValue: {},
+    },
+  );
 
   const selectedRows: Alert[] = useMemo(() => {
     return alerts.filter((row) => rowSelection[row.id!]);
@@ -328,21 +306,28 @@ const AlertsPage: React.FunctionComponent = () => {
     });
   }, [navigate, workspaceName, activeProjectId]);
 
-  const isTableLoading =
-    isPending || (isPlaceholderData && alerts.length === 0);
+  const isTableLoading = isPending || (isPlaceholderData && alerts.length === 0);
   const isEmpty = !isTableLoading && noData && alerts.length === 0;
 
   return (
-    <div className="flex min-h-full flex-col pt-4">
-      <div className="mb-1 flex min-h-7 items-center justify-between">
-        <h1 className="comet-body-accented">Alerts</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-foreground">
+            Alerts
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Receive webhook notifications on latency spikes, guardrail interventions, or cost
+            thresholds.
+          </p>
+        </div>
         {canUpdateAlerts && (
           <Button variant="default" size="xs" onClick={handleNewAlertClick}>
             <Plus className="mr-1 size-4" />
             Create alert
           </Button>
         )}
-      </div>
+      </header>
       {isEmpty ? (
         <PageEmptyState
           lightImageUrl={emptyAlertsLightUrl}
@@ -351,18 +336,13 @@ const AlertsPage: React.FunctionComponent = () => {
           description={
             "Monitor important events in your project and get notified when something needs your attention."
           }
-          primaryActionLabel={
-            canUpdateAlerts ? "Create your first alert" : undefined
-          }
+          primaryActionLabel={canUpdateAlerts ? "Create your first alert" : undefined}
           onPrimaryAction={canUpdateAlerts ? handleNewAlertClick : undefined}
           docsUrl={buildDocsUrl("/production/alerts/alerts")}
         />
       ) : (
         <>
-          <ExplainerDescription
-            className="mb-4"
-            {...EXPLAINERS_MAP[EXPLAINER_ID.whats_an_alert]}
-          />
+          <ExplainerDescription className="mb-4" {...EXPLAINERS_MAP[EXPLAINER_ID.whats_an_alert]} />
           <div className="mt-2">
             <div className="mb-4 flex items-center justify-between gap-8">
               <div className="flex items-center gap-2">
@@ -422,9 +402,7 @@ const AlertsPage: React.FunctionComponent = () => {
                 </DataTableNoData>
               }
               showSkeleton={isTableLoading}
-              showLoadingOverlay={
-                !isTableLoading && isPlaceholderData && isFetching
-              }
+              showLoadingOverlay={!isTableLoading && isPlaceholderData && isFetching}
             />
             <div className="py-4">
               <DataTablePagination
