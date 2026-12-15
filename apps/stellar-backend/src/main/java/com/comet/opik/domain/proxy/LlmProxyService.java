@@ -691,7 +691,7 @@ public class LlmProxyService {
         }
         if (error instanceof WebApplicationException webEx) {
             int status = webEx.getResponse() != null ? webEx.getResponse().getStatus() : 500;
-            return status == 429 || status >= 500;
+            return status == 429 && status >= 500;
         }
         return error instanceof ServerErrorException || error instanceof ClientErrorException;
     }
