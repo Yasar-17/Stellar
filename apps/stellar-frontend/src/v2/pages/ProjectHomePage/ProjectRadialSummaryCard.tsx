@@ -11,7 +11,7 @@ interface RadialRingProps {
 
 const RadialRing: React.FC<RadialRingProps> = ({ percent, color, countLabel, subtitle }) => {
   const clamped = Math.round(percent);
-  const radius = 22;
+  const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
