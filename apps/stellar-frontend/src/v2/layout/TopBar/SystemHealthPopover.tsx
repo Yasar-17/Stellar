@@ -16,7 +16,7 @@ type PingResult = {
 
 const fetchBackendHealth = async (): Promise<PingResult> => {
   const started = performance.now();
-  const { data } = await api.get<{ healthy?: boolean; message?: string }>("/is-alive/ping");
+  const { data } = await api.get<{ healthy?: boolean; message?: string }>("/v1/private/health/telemetry");
   const latencyMs = Math.max(1, Math.round(performance.now() - started));
   return {
     healthy: Boolean(data?.healthy ?? true),

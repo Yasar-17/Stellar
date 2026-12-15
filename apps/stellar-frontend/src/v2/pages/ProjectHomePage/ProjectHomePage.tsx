@@ -74,7 +74,7 @@ const ProjectHomePage = () => {
       intervalStart: bounds.intervalStart,
       intervalEnd: bounds.intervalEnd,
     };
-  }, [timeframe]);
+  }, []);
 
   const { data: project } = useProjectById(
     { projectId },
@@ -302,7 +302,9 @@ const ProjectHomePage = () => {
         <ProjectHomeKpiCard
           label="Avg duration"
           value={
-            durationKpi?.current_value != null ? formatDuration(durationKpi.current_value) : "0s"
+            durationKpi?.current_value != null
+              ? formatDuration(durationKpi.current_value * 1000)
+              : "0s"
           }
           subtitle={
             projectStats?.duration
@@ -329,7 +331,7 @@ const ProjectHomePage = () => {
           tone="rose"
           currentRaw={errorKpi?.current_value}
           previousRaw={errorKpi?.previous_value}
-          trend="inverted"
+          trend="direct"
           deltaUnit="pp"
           sparkline={toSparkline(errorPoints)}
           active={selectedMetricTab === "errors"}
