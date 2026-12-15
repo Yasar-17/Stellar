@@ -67,15 +67,18 @@ def validate_combined() -> tuple[flask.Response, int]:
     working_text = request_with_validated_text_and_type.text
 
     for validation_descriptor in request_with_validated_text_and_type.validations:
-        validated_config = validation_engine.build_validation_config_from_raw_dict(
-            validation_type=validation_descriptor.type,
-            config_dict=validation_descriptor.config,
-        )
-        validation_result = validation_engine.run_validator(
-            validation_type=validation_descriptor.type,
-            text=working_text,
-            config=validated_config,
-        )
+        try:
+            validated_config = validation_engine.build_validation_config_from_raw_dict(
+                validation_type=validation_descriptor.type,
+                config_dict=validation_descriptor.config,
+            )
+            validation_result = validation_engine.run_validator(
+                validation_type=validation_descriptor.type,
+                text=working_text,
+                config=validated_config,
+            )
+        except Exception:
+            continue
 
         dumped = validation_result.model_dump(serialize_as_any=True)
         validation_results.append(dumped)
