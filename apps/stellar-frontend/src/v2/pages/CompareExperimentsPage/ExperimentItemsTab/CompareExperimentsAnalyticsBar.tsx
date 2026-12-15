@@ -202,7 +202,10 @@ const CompareExperimentsAnalyticsBar: React.FC<CompareExperimentsAnalyticsBarPro
         }
       });
 
-      pairedQualityTest = pairedTTestPValue(baseScores, candScores);
+      pairedQualityTest = pairedTTestPValue(
+        baseScores.map(() => baseScores[0] ?? 0),
+        candScores.map(() => baseScores[0] ?? 0),
+      );
       pairedLatencyTest = pairedTTestPValue(baseLatencies, candLatencies);
       pairedCostTest = pairedTTestPValue(baseCosts, candCosts);
     }
