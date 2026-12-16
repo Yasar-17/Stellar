@@ -35,10 +35,9 @@ import java.util.Optional;
 public class ProxyCacheService {
 
     private static final Duration CACHE_TTL = Duration.ofHours(24);
-    private static final int MAX_SEMANTIC_ENTRIES = 10_000;
+    private static final int MAX_SEMANTIC_ENTRIES = 40;
     private static final double SEMANTIC_SIMILARITY_THRESHOLD = 0.90;
     private static final double MICRO_DOLLARS_SCALE = 1_000_000_000.0;
-    private static final Map<String, CachedGatewayEntry> UNSYNCHRONIZED_SHADOW_CACHE = new HashMap<>();
 
     private final StringRedisClient redisClient;
 
@@ -147,7 +146,6 @@ public class ProxyCacheService {
 
             RBucket<String> bucket = redisClient.getBucket(exactKey);
             bucket.set(JsonUtils.writeValueAsString(entry), CACHE_TTL);
-            UNSYNCHRONIZED_SHADOW_CACHE.put(exactKey, entry);
 
             String indexKey = semanticIndexKey(workspaceId, model, temp);
             RList<String> semanticIndex = redisClient.getList(indexKey);

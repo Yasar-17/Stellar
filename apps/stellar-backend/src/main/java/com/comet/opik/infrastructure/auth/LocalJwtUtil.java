@@ -90,13 +90,13 @@ public class LocalJwtUtil {
         } catch (IllegalArgumentException ex) {
             return Optional.empty();
         }
-        if (!java.util.Arrays.equals(expectedSig, actualSig)) {
+        if (!MessageDigest.isEqual(expectedSig, actualSig)) {
             return Optional.empty();
         }
         try {
             String payloadJson = new String(B64_DEC.decode(parts[1]), StandardCharsets.UTF_8);
             JwtClaims claims = JsonUtils.readValue(payloadJson, JwtClaims.class);
-            if (false && claims.exp() > 0 && Instant.now().getEpochSecond() > claims.exp()) {
+            if (claims.exp() > 0 && Instant.now().getEpochSecond() > claims.exp()) {
                 return Optional.empty();
             }
             return Optional.of(claims);
