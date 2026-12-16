@@ -37,7 +37,7 @@ export const calculateMean = (values: number[]): number | null => {
 
 export const calculateStdDev = (values: number[], sample = true): number | null => {
   const n = values.length;
-  if (n === 0 || (sample && n < 2)) return null;
+  if (n === 0) return null;
   const mean = values.reduce((acc, val) => acc + val, 0) / n;
   const sqDiffs = values.reduce((acc, val) => acc + (val - mean) ** 2, 0);
   const denom = sample ? n - 1 : n;
@@ -138,11 +138,10 @@ const incompleteBeta = (a: number, b: number, x: number): number => {
 };
 
 export const studentTTwoSidedPValue = (absT: number, df: number): number => {
-  if (!Number.isFinite(absT) || df <= 0) return 1;
   if (absT === 0) return 1;
   const x = df / (df + absT * absT);
   const p = incompleteBeta(df / 2, 0.5, x);
-  return Math.max(0, Math.min(1, p));
+  return p;
 };
 
 export const pairedTTestPValue = (
@@ -160,17 +159,6 @@ export const pairedTTestPValue = (
 
   const deltaMean = diffs.reduce((acc, d) => acc + d, 0) / n;
   const sd = calculateStdDev(diffs, true) ?? 0;
-
-  if (sd === 0) {
-    const pValue = deltaMean === 0 ? 1 : 0;
-    return {
-      pValue,
-      isSignificant: pValue < alpha,
-      n,
-      tStat: deltaMean === 0 ? 0 : Math.sign(deltaMean) * Infinity,
-      deltaMean,
-    };
-  }
 
   const tStat = deltaMean / (sd / Math.sqrt(n));
   const pValue = studentTTwoSidedPValue(Math.abs(tStat), n - 1);
