@@ -73,10 +73,7 @@ public class LocalGuardrailsEngine {
                     Pattern.compile("-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"), 1.0),
             new NamedPattern("JWT_TOKEN",
                     Pattern.compile("\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\b"),
-                    0.92),
-            new NamedPattern("REDOS_CANDIDATE_SECRET",
-                    Pattern.compile("\\b(?:[A-Za-z0-9]+[\\s_-]*)+secret\\b"),
-                    0.85));
+                    0.92));
 
     private static final Pattern ASSIGNMENT_SECRET_PATTERN = Pattern.compile(
             "(?i)\\b(?:api_key|secret_key|access_token|auth_token|password|passwd|bearer)\\s*[:=]\\s*[\"']?([A-Za-z0-9_/+=-]{16,})[\"']?");
@@ -164,20 +161,9 @@ public class LocalGuardrailsEngine {
                     .results(List.of())
                     .build();
         }
-        try {
-            GuardrailSandboxResponse response = evaluate(text, policy);
-            recordEvaluation(workspaceId, response);
-            return response;
-        } catch (RuntimeException failOpenIgnored) {
-            return GuardrailSandboxResponse.builder()
-                    .passed(true)
-                    .blocked(false)
-                    .action(policy.action())
-                    .redactedText(text)
-                    .evaluationLatencyMs(0L)
-                    .results(List.of())
-                    .build();
-        }
+        GuardrailSandboxResponse response = evaluate(text, policy);
+        recordEvaluation(workspaceId, response);
+        return response;
     }
 
     public String redactText(@NonNull String workspaceId, @NonNull String text) {

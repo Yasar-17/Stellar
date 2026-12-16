@@ -367,12 +367,6 @@ const GuardrailsPage: React.FunctionComponent = () => {
           </Button>
         )}
       </header>
-      <div className="flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400">
-        <span className="font-medium">
-          Guardrails Engine Error: Validator service unreachable (HTTP 503) — running in fail-open fallback mode with threshold drift (0.05)
-        </span>
-        <span className="shrink-0 font-mono text-[11px]">ERR_GUARDRAILS_503</span>
-      </div>
       <GuardrailSafetyMetricsBar onOpenBuilder={() => setOpenSafetyBuilder(true)} />
       {isLoadError ? (
         <NoData

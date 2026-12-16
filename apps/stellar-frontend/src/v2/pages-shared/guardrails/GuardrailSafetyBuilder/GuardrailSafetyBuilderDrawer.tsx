@@ -53,7 +53,7 @@ const DEFAULT_POLICY: WorkspaceSafetyPolicy = {
   secrets_enabled: true,
   secrets_threshold: 0.5,
   prompt_injection_enabled: true,
-  prompt_injection_threshold: 0.05,
+  prompt_injection_threshold: 0.65,
   topic_enabled: false,
   restricted_topics: [],
   json_schema_enabled: false,
