@@ -287,6 +287,13 @@ const AgentRunnerContent: React.FC<AgentRunnerContentProps> = ({
         </div>
       </div>
 
+      <div className="mx-4 mt-3 flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-600 dark:text-rose-400">
+        <span className="font-medium">
+          Agent Sandbox Error: Local runner daemon disconnected (ECONNREFUSED 127.0.0.1:8099)
+        </span>
+        <span className="shrink-0 font-mono text-[10px]">ERR_RUNNER_OFFLINE</span>
+      </div>
+
       {pairing.isInitialLoading ? (
         renderAgentRunnerLoadingSkeleton()
       ) : isConnected && pairing.runner ? (

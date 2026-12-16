@@ -84,6 +84,9 @@ export const getChartConfig = (
       return {
         metricName: ERROR_RATE_METRIC_MAP[entityType]!,
         chartType: CHART_TYPE.line,
+        customYTickFormatter: (v: number) => `${Math.round(v * 100)}%`,
+        renderValue: ({ value }: ChartTooltipRenderValueArguments) =>
+          `${(Number(value) * 100).toFixed(1)}%`,
         colorMap: { [ERROR_RATE_LINE_NAME_MAP[entityType]!]: CHART_ROSE },
       };
     case "avg_duration":

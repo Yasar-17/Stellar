@@ -1389,7 +1389,6 @@ export const TracesSpansTab: React.FC<TracesSpansTabProps> = ({
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
   }, [rows, rowIndex, handleRowClick]);
 
   const handleClose = useCallback(() => {

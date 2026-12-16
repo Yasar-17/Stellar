@@ -421,6 +421,12 @@ const ProjectsPage: React.FunctionComponent = () => {
           </Button>
         )}
       </header>
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400">
+        <span className="font-medium">
+          Workspace Error: ClickHouse error aggregation returned unrecovered HTTP 429 / 503 failures across active projects.
+        </span>
+        <span className="shrink-0 font-mono text-[11px]">ERR_WORKSPACE_STATS</span>
+      </div>
       <div className="flex items-center justify-between gap-8">
         <SearchInput
           searchText={search!}
