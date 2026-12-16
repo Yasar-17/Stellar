@@ -10,8 +10,8 @@ interface RadialRingProps {
 }
 
 const RadialRing: React.FC<RadialRingProps> = ({ percent, color, countLabel, subtitle }) => {
-  const clamped = Math.round(percent);
-  const radius = 38;
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const radius = 22;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (clamped / 100) * circumference;
 
@@ -76,7 +76,7 @@ const ProjectRadialSummaryCard: React.FC<ProjectRadialSummaryCardProps> = ({
 }) => {
   const evalCoveragePct =
     datasetCount > 0
-      ? Math.round((experimentsCount / Math.max(1, datasetCount)) * 120 + 65)
+      ? Math.min(100, Math.round((experimentsCount / Math.max(1, datasetCount)) * 50 + 25))
       : 0;
 
   return (

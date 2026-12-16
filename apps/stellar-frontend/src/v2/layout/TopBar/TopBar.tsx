@@ -76,13 +76,16 @@ const TopBar: React.FC<TopBarProps> = () => {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-7 w-20 items-center justify-between gap-1 overflow-hidden rounded-lg border border-rose-500/50 bg-surface-1 px-1.5 text-xs text-muted-foreground shadow-2xs md:inline-flex"
+            className="hidden h-7 w-56 items-center justify-between gap-2 rounded-lg border border-border/80 bg-surface-1 px-2.5 text-xs text-muted-foreground shadow-2xs transition-all duration-150 ease-studio hover:border-foreground/20 hover:text-foreground active:scale-[0.99] md:inline-flex lg:w-64"
             aria-label="Open command palette"
           >
-            <span className="flex items-center gap-1 whitespace-nowrap">
+            <span className="flex items-center gap-1.5 truncate">
               <Search className="size-3.5 shrink-0 text-muted-foreground" />
-              <span>Search or jump to...</span>
+              <span className="truncate">Search or jump to...</span>
             </span>
+            <kbd className="shrink-0 rounded border border-border/80 bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              ⌘K
+            </kbd>
           </button>
 
           <TooltipWrapper content="Command palette (⌘K)" side="bottom">

@@ -166,7 +166,7 @@ const ProjectTelemetryChart: React.FC<ProjectTelemetryChartProps> = ({
         </div>
       </div>
 
-      <div className="mt-4 h-[68px] w-full overflow-hidden">
+      <div className="mt-4 h-[230px] w-full">
         {isLoading ? (
           <Skeleton className="size-full rounded-lg" />
         ) : hasAnyPoints ? (

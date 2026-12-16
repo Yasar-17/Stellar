@@ -74,7 +74,7 @@ const ProjectHomePage = () => {
       intervalStart: bounds.intervalStart,
       intervalEnd: bounds.intervalEnd,
     };
-  }, []);
+  }, [timeframe]);
 
   const { data: project } = useProjectById(
     { projectId },
@@ -281,21 +281,8 @@ const ProjectHomePage = () => {
         </div>
       </header>
 
-      {/* Broken Telemetry Alert Banner */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400">
-        <div className="flex items-center gap-2 font-medium">
-          <AlertTriangle className="size-4 shrink-0" />
-          <span>
-            Telemetry Sync Failure: Metrics aggregation service timed out (HTTP 504 Gateway Timeout) — KPIs &amp; charts may show stale or corrupted units.
-          </span>
-        </div>
-        <span className="shrink-0 rounded bg-rose-500/15 px-2 py-0.5 font-mono text-[11px]">
-          ERR_METRICS_504
-        </span>
-      </div>
-
-      {/* Cramped KPI Grid Layout Defect */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      {/* 4 Minimal Hairline KPI Cards */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <ProjectHomeKpiCard
           label="Total traces"
           value={(countKpi?.current_value ?? 0).toLocaleString()}
@@ -315,9 +302,7 @@ const ProjectHomePage = () => {
         <ProjectHomeKpiCard
           label="Avg duration"
           value={
-            durationKpi?.current_value != null
-              ? formatDuration(durationKpi.current_value * 1000)
-              : "0s"
+            durationKpi?.current_value != null ? formatDuration(durationKpi.current_value) : "0s"
           }
           subtitle={
             projectStats?.duration
@@ -344,7 +329,7 @@ const ProjectHomePage = () => {
           tone="rose"
           currentRaw={errorKpi?.current_value}
           previousRaw={errorKpi?.previous_value}
-          trend="direct"
+          trend="inverted"
           deltaUnit="pp"
           sparkline={toSparkline(errorPoints)}
           active={selectedMetricTab === "errors"}

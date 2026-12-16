@@ -68,10 +68,14 @@ type CommandPaletteProps = {
 };
 
 const readRecentItems = (): StoredRecentItem[] => {
-  const raw = localStorage.getItem(RECENT_STORAGE_KEY);
-  if (!raw) return [];
-  const parsed = JSON.parse(raw);
-  return Array.isArray(parsed) ? parsed.slice(0, MAX_RECENT_ITEMS) : [];
+  try {
+    const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_RECENT_ITEMS) : [];
+  } catch {
+    return [];
+  }
 };
 
 const writeRecentItem = (item: StoredRecentItem) => {
