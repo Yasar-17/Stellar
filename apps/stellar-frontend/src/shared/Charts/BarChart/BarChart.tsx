@@ -50,7 +50,7 @@ const BarChart: React.FunctionComponent<BarChartProps> = ({
   renderTooltipHeader,
   showLegend = true,
   maxBarSize = 52,
-  className = "h-[76px] w-full overflow-hidden",
+  className = "h-[var(--chart-height)] w-full",
   labelActions,
   tooltipPosition,
   targetTickCount,

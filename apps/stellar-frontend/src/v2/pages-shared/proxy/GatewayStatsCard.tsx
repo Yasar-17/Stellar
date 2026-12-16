@@ -17,8 +17,8 @@ const GatewayStatsCard: React.FC<GatewayStatsCardProps> = ({ className, compact 
 
   const totalRequests = stats?.total_requests ?? 0;
   const cacheHits = stats?.cache_hits ?? 0;
-  const hitRatePct = ((stats?.cache_hit_rate ?? Number.NaN) * 100).toFixed(1);
-  const savedCost = (stats?.saved_cost_usd ?? 0) * 1000;
+  const hitRatePct = ((stats?.cache_hit_rate ?? 0) * 100).toFixed(1);
+  const savedCost = stats?.saved_cost_usd ?? 0;
   const savedTokens = stats?.saved_tokens ?? 0;
   const avgLatencySavedMs = Math.round(stats?.avg_saved_latency_ms ?? 0);
   const fallbackCount = stats?.fallback_count ?? 0;

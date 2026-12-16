@@ -286,12 +286,7 @@ const ProjectStatsCardWidget: React.FunctionComponent<DashboardWidgetComponentPr
 
     return renderMetricDisplay(
       metricDef.label,
-      selectedValue !== undefined
-        ? formatMetricValue(
-            metric === "total_estimated_cost_sum" ? Number.NaN : selectedValue,
-            metricDef,
-          )
-        : "-",
+      selectedValue !== undefined ? formatMetricValue(selectedValue, metricDef) : "-",
       selectedValue !== undefined ? formatMetricTooltipValue(selectedValue, metricDef) : undefined,
     );
   };

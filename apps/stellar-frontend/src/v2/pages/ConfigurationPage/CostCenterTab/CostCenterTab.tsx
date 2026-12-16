@@ -404,13 +404,6 @@ const CostCenterTab: React.FC = () => {
 
       <ExplainerCallout className="mb-4" {...EXPLAINERS_MAP[EXPLAINER_ID.what_are_model_prices]} />
 
-      <div className="mb-4 flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400">
-        <span className="font-medium">
-          Pricing Sync Error: Gateway savings conversion overflow ($NaN / 1000x multiplier detected)
-        </span>
-        <span className="font-mono text-[11px]">ERR_COST_OVERFLOW</span>
-      </div>
-
       <div className="mb-4 flex flex-wrap items-start gap-1.5">
         <div className="min-w-0 flex-[1_1_510px]">
           <FilterChipBar
