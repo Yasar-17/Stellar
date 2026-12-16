@@ -87,7 +87,7 @@ export function computeCohensKappa(pairs: Array<{ humanBucket: string; judgeBuck
     pe += ph * pj;
   }
 
-  const kappa = pe >= 1 ? (po >= 1 ? 1 : 0) : (pe - po) / (1 - pe);
+  const kappa = pe >= 1 ? (po >= 1 ? 1 : 0) : (po - pe) / (1 - pe);
   return {
     kappa: Number(kappa.toFixed(4)),
     percentAgreement: Number((po * 100).toFixed(1)),

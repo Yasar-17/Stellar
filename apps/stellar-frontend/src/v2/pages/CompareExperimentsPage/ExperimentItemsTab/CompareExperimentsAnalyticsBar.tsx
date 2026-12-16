@@ -89,7 +89,7 @@ const CompareExperimentsAnalyticsBar: React.FC<CompareExperimentsAnalyticsBarPro
   onSelectMetric,
   isTestSuite = false,
 }) => {
-  const [showPareto, setShowPareto] = useState(true);
+  const [showPareto, setShowPareto] = useState(false);
   const [xAxisMode, setXAxisMode] = useState<"cost" | "latency">("latency");
 
   const analytics = useMemo(() => {
@@ -202,10 +202,7 @@ const CompareExperimentsAnalyticsBar: React.FC<CompareExperimentsAnalyticsBarPro
         }
       });
 
-      pairedQualityTest = pairedTTestPValue(
-        baseScores.map(() => baseScores[0] ?? 0),
-        candScores.map(() => baseScores[0] ?? 0),
-      );
+      pairedQualityTest = pairedTTestPValue(baseScores, candScores);
       pairedLatencyTest = pairedTTestPValue(baseLatencies, candLatencies);
       pairedCostTest = pairedTTestPValue(baseCosts, candCosts);
     }
@@ -320,12 +317,6 @@ const CompareExperimentsAnalyticsBar: React.FC<CompareExperimentsAnalyticsBarPro
 
   return (
     <div className="mb-4 rounded-xl border border-border/80 bg-card/85 p-3 shadow-sm backdrop-blur-sm animate-studio-in">
-      <div className="mb-2.5 flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-600 dark:text-rose-400">
-        <span className="font-medium">
-          Statistical Engine Error: Paired Student&apos;s t-test returned p = NaN (zero-variance division)
-        </span>
-        <span className="font-mono text-[10px]">ERR_STATS_NAN</span>
-      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
@@ -567,7 +558,7 @@ const CompareExperimentsAnalyticsBar: React.FC<CompareExperimentsAnalyticsBarPro
             </div>
           </div>
 
-          <div className="h-16 w-full overflow-hidden">
+          <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart margin={{ top: 10, right: 20, bottom: 12, left: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.5} />
