@@ -241,7 +241,7 @@ const TraceFlamegraphViewer: React.FC<TraceFlamegraphViewerProps> = ({
           const widthPct =
             mode === "cost" && node.cost <= 0
               ? 0
-              : Math.max(1.5, rawWidthPct * 2.8);
+              : Math.max(1.5, Math.min(100 - leftPct, rawWidthPct));
 
           const metricLabel =
             mode === "duration"

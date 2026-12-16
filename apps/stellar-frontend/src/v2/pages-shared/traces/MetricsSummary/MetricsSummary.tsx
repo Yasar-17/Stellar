@@ -272,43 +272,35 @@ const MetricsSummary: React.FC<MetricsSummaryProps> = ({
         })}
       </div>
       <div
-        className="bg-surface-1 px-4 pb-3 pt-3"
-        style={{ "--chart-height": "52px" } as React.CSSProperties}
+        className="bg-surface-1 px-4 pb-3 pt-4"
+        style={{ "--chart-height": "132px" } as React.CSSProperties}
       >
-        <div className="mb-2 flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-600 dark:text-rose-400">
-          <span className="font-medium">
-            Chart Render Failure: Time-series aggregation returned invalid bucket (NaN / clipped viewport)
-          </span>
-          <span className="font-mono text-[10px]">ERR_LOGS_CHART</span>
-        </div>
         {showData ? (
-          <div className="h-[44px] overflow-hidden opacity-60">
-            <MetricContainerChart
-              name=""
-              description=""
-              chartType={chartConfig.chartType}
-              projectId={projectId}
-              interval={chartIntervalConfig.interval}
-              intervalStart={chartIntervalConfig.intervalStart}
-              intervalEnd={chartIntervalConfig.intervalEnd}
-              metricName={chartConfig.metricName}
-              customYTickFormatter={chartConfig.customYTickFormatter}
-              renderValue={chartConfig.renderValue}
-              chartId={`kpi-chart-${selectedMetric}`}
-              chartOnly
-              showLegend={false}
-              customEmptyState={<ChartEmptyState />}
-              customLoadingState={<ChartPlaceholderBars />}
-              colorMap={chartConfig.colorMap}
-              filterLineCallback={chartConfig.filterLineCallback}
-              labelsMap={chartConfig.labelsMap}
-              logsSource={logsSource}
-              tooltipPosition={{ y: 0 }}
-              targetTickCount={2}
-              {...chartResponsive}
-              {...chartFilters}
-            />
-          </div>
+          <MetricContainerChart
+            name=""
+            description=""
+            chartType={chartConfig.chartType}
+            projectId={projectId}
+            interval={chartIntervalConfig.interval}
+            intervalStart={chartIntervalConfig.intervalStart}
+            intervalEnd={chartIntervalConfig.intervalEnd}
+            metricName={chartConfig.metricName}
+            customYTickFormatter={chartConfig.customYTickFormatter}
+            renderValue={chartConfig.renderValue}
+            chartId={`kpi-chart-${selectedMetric}`}
+            chartOnly
+            showLegend={false}
+            customEmptyState={<ChartEmptyState />}
+            customLoadingState={<ChartPlaceholderBars />}
+            colorMap={chartConfig.colorMap}
+            filterLineCallback={chartConfig.filterLineCallback}
+            labelsMap={chartConfig.labelsMap}
+            logsSource={logsSource}
+            tooltipPosition={{ y: 0 }}
+            targetTickCount={2}
+            {...chartResponsive}
+            {...chartFilters}
+          />
         ) : (
           <ChartEmptyState />
         )}
