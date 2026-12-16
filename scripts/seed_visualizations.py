@@ -456,11 +456,10 @@ def seed_dashboards(base_url: str, project_id: str, workspace: str = "default") 
                         "widgets": [
                             {"id": "w-vol", "title": "Trace Volume Over Time", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "TRACE_COUNT", "chartType": "bar", "traceFilters": []}},
                             {"id": "w-dur", "title": "Trace Latency Optimization (ms)", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "DURATION", "chartType": "line", "traceFilters": []}},
-                            {"id": "w-tok", "title": "Token Consumption by Model", "type": "project_metrics", "config": {"projectId": "00000000-0000-0000-0000-000000000000", "metricType": "SPAN_TOKEN_USAGE", "chartType": "bar", "spanFilters": [], "breakdown": {"field": "model", "subMetric": "total_tokens"}}},
+                            {"id": "w-tok", "title": "Token Consumption by Model", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "SPAN_TOKEN_USAGE", "chartType": "bar", "spanFilters": [], "breakdown": {"field": "model", "subMetric": "total_tokens"}}},
                             {"id": "w-eval", "title": "Trace Quality Scores", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "FEEDBACK_SCORES", "chartType": "line", "traceFilters": [], "feedbackScores": []}},
                             {"id": "w-thrd", "title": "Thread Duration (sec)", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "THREAD_DURATION", "chartType": "line", "threadFilters": []}},
                             {"id": "w-thrs", "title": "Thread Satisfaction & Resolution", "type": "project_metrics", "config": {"projectId": project_id, "metricType": "THREAD_FEEDBACK_SCORES", "chartType": "line", "threadFilters": [], "feedbackScores": []}},
-                            {"id": "w-broken", "title": "Cross-Project Cost Attribution", "type": "project_metrics", "config": {"projectId": "00000000-0000-0000-0000-000000000000", "metricType": "COST", "chartType": "line", "traceFilters": []}},
                         ],
                         "layout": [
                             {"i": "w-vol", "x": 0, "y": 0, "w": 3, "h": 4, "minW": 2, "maxW": 6, "minH": 4, "maxH": 12},
@@ -469,7 +468,6 @@ def seed_dashboards(base_url: str, project_id: str, workspace: str = "default") 
                             {"i": "w-eval", "x": 3, "y": 4, "w": 3, "h": 4, "minW": 2, "maxW": 6, "minH": 4, "maxH": 12},
                             {"i": "w-thrd", "x": 0, "y": 8, "w": 3, "h": 4, "minW": 2, "maxW": 6, "minH": 4, "maxH": 12},
                             {"i": "w-thrs", "x": 3, "y": 8, "w": 3, "h": 4, "minW": 2, "maxW": 6, "minH": 4, "maxH": 12},
-                            {"i": "w-broken", "x": 0, "y": 12, "w": 6, "h": 4, "minW": 2, "maxW": 6, "minH": 4, "maxH": 12},
                         ],
                     },
                 ],
@@ -524,7 +522,7 @@ def main() -> None:
         help="Target Stellar workspace name.",
     )
     parser.add_argument("--force", action="store_true", help="Reset and re-seed telemetry cleanly.")
-    parser.add_argument("--with-errors", action="store_true", default=True, help="Include synthetic error traces.")
+    parser.add_argument("--with-errors", action="store_true", help="Include synthetic error traces.")
     args = parser.parse_args()
 
     default_project_id = "0190babc-62a0-71d2-832a-0feffa4676eb"

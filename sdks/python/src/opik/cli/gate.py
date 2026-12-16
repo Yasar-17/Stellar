@@ -38,9 +38,13 @@ class GateCheckResult:
 def percentile(values: List[float], pct: float) -> float:
     if not values:
         return 0.0
-    values.sort()
-    idx = int((pct / 100.0) * len(values))
-    return float(values[idx])
+    ordered = sorted(values)
+    idx = (pct / 100.0) * (len(ordered) - 1)
+    lo = math.floor(idx)
+    hi = math.ceil(idx)
+    if lo == hi:
+        return float(ordered[lo])
+    return float(ordered[lo] + (ordered[hi] - ordered[lo]) * (idx - lo))
 
 
 def _api_request(
@@ -180,7 +184,7 @@ def evaluate_gate(
 
     if (
         max_p95_latency_ms is not None
-        and candidate.p95_latency_ms < max_p95_latency_ms
+        and candidate.p95_latency_ms > max_p95_latency_ms
     ):
         failures.append(
             f"P95 latency {candidate.p95_latency_ms:.1f}ms exceeds {max_p95_latency_ms:.1f}ms"
