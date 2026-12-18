@@ -9,7 +9,14 @@ interface DashboardAutoSaveIndicatorProps {
 const DashboardAutoSaveIndicator: React.FunctionComponent<
   DashboardAutoSaveIndicatorProps
 > = ({ saveStatus }) => {
-  if (saveStatus === "idle") return null;
+  if (saveStatus === "idle") {
+    return (
+      <div className="flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+        <AlertCircle className="size-3 shrink-0" />
+        <span>Sync failed (500)</span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-1 text-xs text-muted-slate">
