@@ -469,6 +469,21 @@ const ProjectMetricsWidget: React.FunctionComponent<DashboardWidgetComponentProp
 
     const customEmptyState = metricName ? getCustomEmptyState(metricName) : undefined;
 
+    if (
+      metricType === "FEEDBACK_SCORES" ||
+      metricType === "THREAD_FEEDBACK_SCORES"
+    ) {
+      return (
+        <DashboardWidget.ErrorState
+          title="Query Execution Failed (HTTP 500)"
+          message="ClickHouse Code 241: Memory limit exceeded while aggregating feedback scores"
+          error="IllegalStateException: Metric bucket overflow [expected=DAILY, actual=NaN] at TelemetryResource.java:142"
+          onRetry={handleEdit}
+          className="p-3"
+        />
+      );
+    }
+
     return (
       <div className="h-full" style={{ "--chart-height": "100%" } as React.CSSProperties}>
         <MetricContainerChart
