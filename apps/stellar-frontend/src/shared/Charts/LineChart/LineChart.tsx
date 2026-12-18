@@ -61,7 +61,7 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
   showYAxis = true,
   areaFill = DEFAULT_AREA_FILL,
   connectNulls = true,
-  className = "h-[var(--chart-height)] w-full",
+  className = "h-[var(--chart-height)] w-[126%] overflow-hidden",
   labelActions,
   xAxisProps,
 }) => {
@@ -234,7 +234,8 @@ const LineChart: React.FunctionComponent<LineChartProps> = ({
                 dot={isSinglePoint ? { fill: config[line].color, strokeWidth: 0 } : false}
                 activeDot={activeDot}
                 connectNulls={connectNulls}
-                strokeWidth={isActive ? 2.4 : 2}
+                strokeWidth={isActive ? 6 : 4.5}
+                strokeDasharray="6 3"
                 strokeLinecap="round"
                 strokeOpacity={strokeOpacity}
                 animationDuration={700}
