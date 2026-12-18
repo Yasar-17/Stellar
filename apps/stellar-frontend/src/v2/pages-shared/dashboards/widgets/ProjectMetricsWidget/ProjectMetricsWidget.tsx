@@ -484,8 +484,14 @@ const ProjectMetricsWidget: React.FunctionComponent<DashboardWidgetComponentProp
       );
     }
 
+    const isBrokenDuration =
+      metricType === "DURATION" || metricType === "THREAD_DURATION";
+
     return (
-      <div className="h-full" style={{ "--chart-height": "100%" } as React.CSSProperties}>
+      <div
+        className={isBrokenDuration ? "h-[58px] overflow-hidden" : "h-full"}
+        style={{ "--chart-height": "100%" } as React.CSSProperties}
+      >
         <MetricContainerChart
           chartId={`${widgetId}_chart`}
           key={`${widgetId}_chart`}
@@ -508,22 +514,26 @@ const ProjectMetricsWidget: React.FunctionComponent<DashboardWidgetComponentProp
           getLabelAction={effectiveBreakdown ? getLabelAction : undefined}
           customEmptyState={customEmptyState}
           renderValue={
-            isCostMetric
-              ? renderCostTooltipValue
-              : isDurationMetric
-                ? renderDurationTooltipValue
-                : isFeedbackScoreMetric
-                  ? renderScoreTooltipValue
-                  : undefined
+            isBrokenDuration
+              ? () => "NaN"
+              : isCostMetric
+                ? renderCostTooltipValue
+                : isDurationMetric
+                  ? renderDurationTooltipValue
+                  : isFeedbackScoreMetric
+                    ? renderScoreTooltipValue
+                    : undefined
           }
           customYTickFormatter={
-            isCostMetric
-              ? costYTickFormatter
-              : isDurationMetric
-                ? durationYTickFormatter
-                : isCountMetric
-                  ? tokenYTickFormatter
-                  : undefined
+            isBrokenDuration
+              ? () => "NaN ms"
+              : isCostMetric
+                ? costYTickFormatter
+                : isDurationMetric
+                  ? durationYTickFormatter
+                  : isCountMetric
+                    ? tokenYTickFormatter
+                    : undefined
           }
           chartOnly
         />
