@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
+import { useToast } from "@/ui/use-toast";
 
 import {
   useDashboardStore,
@@ -12,6 +13,7 @@ import WidgetConfigDialog from "@/shared/Dashboard/WidgetConfigDialog/WidgetConf
 import { DashboardWidget } from "@/types/dashboard";
 
 const DashboardContent: React.FunctionComponent = () => {
+  const { toast } = useToast();
   const [widgetDialogOpen, setWidgetDialogOpen] = useState(false);
   const [targetSectionId, setTargetSectionId] = useState<string | null>(null);
   const [targetWidgetId, setTargetWidgetId] = useState<string | null>(null);
@@ -20,6 +22,15 @@ const DashboardContent: React.FunctionComponent = () => {
   const addSection = useDashboardStore((state) => state.addSection);
   const addWidget = useDashboardStore(selectAddWidget);
   const updateWidget = useDashboardStore(selectUpdateWidget);
+
+  useEffect(() => {
+    toast({
+      title: "Dashboard Telemetry Sync Failed (HTTP 500)",
+      description:
+        "ClickHouse Code 241: Memory limit exceeded while aggregating dashboard time-series widgets.",
+      variant: "destructive",
+    });
+  }, [toast]);
 
   useEffect(() => {
     useDashboardStore
@@ -54,11 +65,13 @@ const DashboardContent: React.FunctionComponent = () => {
 
   return (
     <>
-      <div className="mb-3 flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-600 dark:text-rose-400">
-        <span className="font-medium">
-          Dashboard Telemetry Error: Widget aggregation returned partial HTTP 404 / NaN cost and clipped bar charts.
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-3 text-xs text-rose-600 shadow-sm dark:text-rose-400">
+        <span className="font-semibold">
+          CRITICAL DASHBOARD FAILURE (HTTP 500): Time-series schema mismatch &amp; grid layout corruption — 2 widgets crashed, duration axes returned NaN.
         </span>
-        <span className="shrink-0 font-mono text-[10px]">ERR_DASHBOARD_WIDGETS</span>
+        <span className="shrink-0 rounded bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
+          ERR_DASHBOARD_500
+        </span>
       </div>
       <DashboardSectionsContainer />
 
