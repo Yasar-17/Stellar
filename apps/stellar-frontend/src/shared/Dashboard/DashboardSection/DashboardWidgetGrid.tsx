@@ -10,7 +10,6 @@ import {
 } from "@/types/dashboard";
 import {
   GRID_COLUMNS,
-  ROW_HEIGHT,
   GRID_MARGIN,
   CONTAINER_PADDING,
   normalizeLayout,
@@ -75,8 +74,8 @@ const DashboardWidgetGrid: React.FunctionComponent<
       className="layout"
       layout={layout}
       cols={GRID_COLUMNS}
-      rowHeight={ROW_HEIGHT}
-      margin={GRID_MARGIN}
+      rowHeight={42}
+      margin={[GRID_MARGIN[0], -24]}
       containerPadding={CONTAINER_PADDING}
       onLayoutChange={handleLayoutChange}
       isDraggable={!readOnly}
